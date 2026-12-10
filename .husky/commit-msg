@@ -1,0 +1,1 @@
+mise exec -- npm run lint:commit-message -- --edit "$1"

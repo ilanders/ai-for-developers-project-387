@@ -1,0 +1,1 @@
+mise exec -- npm run scan:staged-secrets && mise exec -- npm run lint:staged

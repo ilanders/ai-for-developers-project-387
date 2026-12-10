@@ -1,0 +1,92 @@
+.bookingCard {
+  border-color: #e2e4f2;
+  background: #ffffff;
+}
+
+.selectionSection {
+  display: grid;
+  gap: var(--mantine-spacing-sm);
+}
+
+.sectionLabel {
+  color: #20223c;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}
+
+.meetingTypeCard,
+.dateButton,
+.timeButton {
+  border: 1px solid #e2e4f2;
+  background: #ffffff;
+  color: #20223c;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.meetingTypeCard {
+  width: 100%;
+  padding: var(--mantine-spacing-lg);
+  border-radius: var(--mantine-radius-md);
+  text-align: left;
+}
+
+.meetingTypeContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.dateButton {
+  display: flex;
+  min-height: 4.25rem;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  text-align: left;
+}
+
+.dateWeekday {
+  color: #555974;
+  text-transform: capitalize;
+}
+
+.timeButton {
+  min-height: 2.75rem;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  font-weight: 600;
+}
+
+.meetingTypeCard:hover,
+.dateButton:hover,
+.timeButton:hover {
+  border-color: #4f46b8;
+  background: #f4f3ff;
+}
+
+.meetingTypeCard[data-selected],
+.dateButton[data-selected],
+.timeButton[data-selected] {
+  border-color: #4f46b8;
+  background: #e8eaff;
+  box-shadow: 0 0 0 1px #4f46b8;
+}
+
+.meetingTypeCard:focus-visible,
+.dateButton:focus-visible,
+.timeButton:focus-visible {
+  outline: 2px solid #4f46b8;
+  outline-offset: 2px;
+}
+
+.meetingTypeCard:disabled,
+.dateButton:disabled,
+.timeButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}

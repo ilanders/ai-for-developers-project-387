@@ -1,0 +1,59 @@
+{
+  "name": "ai-for-developers-project-387",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=26.14.0 <27"
+  },
+  "packageManager": "npm@11.21.3",
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "check": "npm run check:contract && npm run test && npm run test:e2e && npm run lint && npm run lint:shell && npm run format:check && npm run typecheck && npm run build && npm run knip && npm run lint:actions && npm run scan:secrets && npm run scan:vulnerabilities",
+    "check:contract": "npm run generate:contract && changes=$(git status --porcelain=v1 --untracked-files=all -- tsp-output apps/web/src/generated) && if [ -n \"$changes\" ]; then printf '%s\\n' \"$changes\"; exit 1; fi",
+    "generate:contract": "tsp compile . --warn-as-error && npm run generate:api --workspace=@ai-calendar/web && oxfmt --write apps/web/src/generated/api.ts",
+    "fix": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "knip": "knip --no-progress",
+    "lint": "npm run lint --workspaces",
+    "lint:actions": "jactionlint --strict-exit .github/workflows/ci.yml .github/dependabot.yml",
+    "lint:commit-message": "commitlint",
+    "lint:shell": "shellcheck --shell=sh .husky/commit-msg .husky/pre-commit .husky/pre-push",
+    "lint:staged": "lint-staged",
+    "prepare": "husky",
+    "scan:staged-secrets": "betterleaks git . --pre-commit --staged --redact",
+    "scan:secrets": "betterleaks git . --redact",
+    "scan:vulnerabilities": "osv-scanner scan source -r .",
+    "test": "npm run test --workspaces",
+    "test:e2e": "npm run test:e2e --workspace=@ai-calendar/web",
+    "typecheck": "npm run typecheck --workspaces"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@types/node": "^26.6.11",
+    "@typespec/compiler": "1.18.0",
+    "@typespec/http": "1.18.0",
+    "@typespec/openapi3": "1.18.0",
+    "husky": "9.1.7",
+    "knip": "6.53.0",
+    "lint-staged": "17.7.0",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
+    "typescript": "6.0.3"
+  },
+  "lint-staged": {
+    "*.{js,jsx,mjs,cjs,ts,tsx}": [
+      "oxlint --deny-warnings",
+      "oxfmt --check"
+    ],
+    "!(*-lock).{json,jsonc}": "oxfmt --check",
+    "*.{css,html,md,mdx,toml,yaml,yml}": "oxfmt --check"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "fsevents@2.3.3": true
+  }
+}

@@ -1,0 +1,8 @@
+[[PackageOverrides]]
+name = "tar"
+version = "7.5.24"
+ecosystem = "npm"
+group = "dev"
+vulnerability.ignore = true
+effectiveUntil = 2027-03-07
+reason = "Временно принято человеком: @typespec/compiler@1.18.0 использует удалённый в tar 8 subpath tar/extract; убрать исключение после совместимого стабильного релиза или пересмотреть не позднее 2027-03-07."

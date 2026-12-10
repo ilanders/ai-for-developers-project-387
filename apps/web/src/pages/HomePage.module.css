@@ -1,0 +1,79 @@
+.page {
+  min-height: 100vh;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem 0;
+}
+
+.brand {
+  color: #30308c;
+  letter-spacing: -0.02em;
+}
+
+.hero {
+  padding: 5rem 0 6rem;
+  text-align: center;
+}
+
+.heroTitle {
+  max-width: 48rem;
+  color: #20223c;
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.heroDescription {
+  max-width: 40rem;
+  color: #555974;
+  line-height: 1.65;
+}
+
+.steps {
+  padding: 0 0 6rem;
+}
+
+.sectionTitle {
+  color: #20223c;
+  letter-spacing: -0.025em;
+}
+
+.stepCard {
+  height: 100%;
+  background: #ffffff;
+  border-color: #e2e4f2;
+}
+
+.stepNumber {
+  color: #4f46b8;
+  letter-spacing: 0.12em;
+}
+
+.stepText {
+  color: #555974;
+  line-height: 1.6;
+}
+
+.finalSection {
+  padding: 0 0 5rem;
+}
+
+.finalCta {
+  background: #e8eaff;
+  border: 1px solid #d8dcf8;
+  text-align: center;
+}
+
+@media (max-width: $mantine-breakpoint-sm) {
+  .hero {
+    padding: 3rem 0 4rem;
+  }
+
+  .steps {
+    padding-bottom: 4rem;
+  }
+}

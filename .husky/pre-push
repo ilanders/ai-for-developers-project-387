@@ -1,0 +1,14 @@
+has_updates=0
+
+while read -r _ local_sha _ _; do
+  case "$local_sha" in
+    *[!0]*) has_updates=1 ;;
+  esac
+done
+
+if [ "$has_updates" -eq 0 ]; then
+  printf '%s\n' 'No ref updates to push; skipping checks.'
+  exit 0
+fi
+
+mise run check

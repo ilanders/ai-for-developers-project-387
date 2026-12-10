@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  // These standalone CLIs are pinned and installed by mise, not npm.
+  "ignoreBinaries": ["betterleaks", "jactionlint", "osv-scanner", "shellcheck"],
+  // TypeSpec imports the HTTP library and selects the OpenAPI emitter from .tsp/.yaml files.
+  "ignoreDependencies": ["@typespec/http", "@typespec/openapi3"],
+  "workspaces": {
+    "apps/web": {
+      // The generated SDK includes error models and request helpers that the frontend may not use.
+      "ignoreIssues": {
+        "src/generated/api.ts": ["exports", "types"],
+      },
+    },
+  },
+}
