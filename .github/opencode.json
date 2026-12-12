@@ -4,7 +4,7 @@
   "update": "disable",
   "share": "disabled",
   "automations": false,
-  "skills": [".opencode/skills"],
+  "skills": [".agents/skills"],
   "permissions": [
     { "action": "*", "resource": "*", "effect": "deny" },
     { "action": "read", "resource": "*", "effect": "allow" },
@@ -17,21 +17,37 @@
     { "action": "edit", "resource": ".git/*", "effect": "deny" },
     { "action": "edit", "resource": ".github/*", "effect": "deny" },
     { "action": "edit", "resource": ".opencode/*", "effect": "deny" },
+    { "action": "edit", "resource": ".agents/skills/*", "effect": "deny" },
     { "action": "edit", "resource": "opencode.json", "effect": "deny" },
+    { "action": "edit", "resource": "skills-lock.json", "effect": "deny" },
+    { "action": "shell", "resource": "gh repo view *", "effect": "allow" },
     { "action": "shell", "resource": "gh issue view *", "effect": "allow" },
     { "action": "shell", "resource": "gh issue list *", "effect": "allow" },
     { "action": "shell", "resource": "gh issue create *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue edit *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue comment *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue close *", "effect": "allow" },
     { "action": "shell", "resource": "gh label list *", "effect": "allow" },
     { "action": "shell", "resource": "gh label create *", "effect": "allow" },
     { "action": "shell", "resource": "gh api repos/*/issues/*", "effect": "allow" },
     { "action": "shell", "resource": "gh pr view *", "effect": "allow" },
     { "action": "shell", "resource": "gh pr diff *", "effect": "allow" },
     { "action": "shell", "resource": "gh pr create *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr edit *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr comment *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr ready *", "effect": "allow" },
     { "action": "shell", "resource": "git status *", "effect": "allow" },
     { "action": "shell", "resource": "git diff *", "effect": "allow" },
     { "action": "shell", "resource": "git log *", "effect": "allow" },
     { "action": "shell", "resource": "git rev-parse *", "effect": "allow" },
+    { "action": "shell", "resource": "git ls-files *", "effect": "allow" },
+    { "action": "shell", "resource": "git branch *", "effect": "allow" },
     { "action": "shell", "resource": "git switch -c opencode/*", "effect": "allow" },
+    { "action": "shell", "resource": "git switch opencode/*", "effect": "allow" },
+    { "action": "shell", "resource": "git worktree add *", "effect": "allow" },
+    { "action": "shell", "resource": "git worktree list *", "effect": "allow" },
+    { "action": "shell", "resource": "git worktree remove *", "effect": "allow" },
+    { "action": "shell", "resource": "git merge *", "effect": "allow" },
     { "action": "shell", "resource": "git add *", "effect": "allow" },
     { "action": "shell", "resource": "git commit *", "effect": "allow" },
     {
@@ -64,6 +80,11 @@
       "resource": "env -u GH_TOKEN -u OPENCODE_API_KEY mise exec -- npm exec --workspace=@ai-calendar/web -- playwright install chromium",
       "effect": "allow"
     },
-    { "action": "external_directory", "resource": "*", "effect": "deny" }
+    { "action": "external_directory", "resource": "*", "effect": "deny" },
+    {
+      "action": "external_directory",
+      "resource": "$HOME/work/_temp/opencode/*",
+      "effect": "allow"
+    }
   ]
 }

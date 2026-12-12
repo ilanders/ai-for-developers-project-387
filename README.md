@@ -78,17 +78,20 @@ docker run --rm -p 8080:8080 -e PORT=8080 ai-calendar
 
 Команда OpenCode прекратила поддержку своего GitHub App и фирменного Action. Команда `opencode github install` относится к V1. В этом репозитории [воркфлоу OpenCode](.github/workflows/opencode.yml) напрямую запускает CLI 2.5.1 через `opencode run --standalone`. [Решение команды OpenCode](https://github.com/anomalyco/opencode/issues/57911) · [Документация CLI для CI](https://opencode.ai/docs/cli/commands/#ci).
 
-Владелец репозитория запускает воркфлоу новым комментарием с `/oc` или `/opencode`. В обоих событиях, `issue_comment` и `pull_request_review_comment`, указан `types: [created]`. Вызовы с PR из форков пропускаются до запуска модели. Код, настройки трекера и команды проверок берутся из основной ветки.
+Владелец репозитория запускает воркфлоу новым комментарием с `/oc` или `/opencode`. В обоих событиях, `issue_comment` и `pull_request_review_comment`, указан `types: [created]`. Вызовы с PR из форков пропускаются до запуска модели. Код, настройки трекера, навыки и команды проверок берутся из основной ветки.
 
-Текст после префикса передаётся в OpenCode вместе с контекстом обсуждения. OpenCode сам находит скиллы в `.opencode/skills`. Раннер загружает скиллы из каталога `skills/engineering` закреплённой ревизии `mattpocock/skills`, включая `to-spec`, `to-tickets` и `implement-spec`.
+Навыки находятся в `.agents/skills/` и используются локальными агентами и OpenCode.
 
 - `/oc explain this issue`
 - `/oc прочитай docs/agents/ и AGENTS.md, назови трекер, доступные скиллы и команду проверок`
-- `/oc запусти скилл to-spec по обсуждению этого issue`. В OpenCode скилл также можно явно указать как `@to-spec`.
+- `/oc @to-spec` и `/oc @to-tickets` — публикация в GitHub Issues
+- `/oc @implement-spec` — реализация тикетов на integration branch с draft PR
 
-Модель `opencode/deepseek-v4.1-flash` и разрешения задаются в [конфигурации OpenCode для Actions](.github/opencode.json). Ключ хранится в секрете Actions `OPENCODE_API_KEY`. Конфигурация запрещает доступ к внешним каталогам и разрешает ограниченный набор команд `gh`, `git` и `mise`.
+Обычные запросы выполняются с read-only токеном; профили публикации и реализации получают только нужные им разрешения. Публикация ответа вынесена в отдельный job, токен которого недоступен модели. Настройки находятся в [.github/opencode.json](.github/opencode.json), [.github/opencode-issues.json](.github/opencode-issues.json) и [.github/opencode-readonly.json](.github/opencode-readonly.json). Ключ модели хранится в секрете Actions `OPENCODE_API_KEY`.
 
-Ответ публикует `github-actions[bot]` в общем обсуждении issue или PR. OpenCode использует `GH_TOKEN` для работы с GitHub Issues и для запрошенных владельцем изменений через отдельные ветки и draft PR. Подробности выполнения доступны в Actions.
+OpenCode запускается в неинтерактивном режиме. Если навык ожидает ответа владельца, он должен запросить его в ответе и остановиться; продолжение запускается новым комментарием владельца. Навык `triage` и его зависимости уже находятся в репозитории, но write-маршрут Actions для triage относится к следующему этапу.
+
+Ответ публикует `github-actions[bot]` в общем обсуждении issue или PR. Подробности выполнения доступны в Actions.
 
 На одно обсуждение допускается один активный прогон владельца. Тайм-ауты заданий указаны в [воркфлоу](.github/workflows/opencode.yml). Пример базового вызова можно увидеть в [issue №5](https://github.com/ilanders/ai-for-developers-project-387/issues/5#issuecomment-7648092828) и [Actions](https://github.com/ilanders/ai-for-developers-project-387/actions/runs/48951602538).
 

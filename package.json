@@ -18,7 +18,7 @@
     "format:check": "oxfmt --check .",
     "knip": "knip --no-progress",
     "lint": "npm run lint --workspaces",
-    "lint:actions": "jactionlint --strict-exit .github/workflows/ci.yml .github/workflows/opencode.yml .github/dependabot.yml",
+    "lint:actions": "jactionlint --strict-exit .github/workflows/ci.yml .github/workflows/opencode.yml .github/workflows/opencode-agent.yml .github/dependabot.yml",
     "lint:commit-message": "commitlint",
     "lint:shell": "shellcheck --shell=sh .husky/commit-msg .husky/pre-commit .husky/pre-push",
     "lint:staged": "lint-staged",
