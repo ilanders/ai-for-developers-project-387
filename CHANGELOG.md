@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.0](https://github.com/ilanders/ai-for-developers-project-387/compare/v0.1.0...v0.2.0) (2026-12-12)
+
+
+### Features
+
+* **ci:** add automated issue triage ([#3](https://github.com/ilanders/ai-for-developers-project-387/issues/3)) ([#11](https://github.com/ilanders/ai-for-developers-project-387/issues/11)) ([4aebdf8](https://github.com/ilanders/ai-for-developers-project-387/commit/4aebdf829d5d2a2b2c184caf0c0f52a90408f8c5))
+* **ci:** add OpenCode comment workflow ([#3](https://github.com/ilanders/ai-for-developers-project-387/issues/3)) ([1c3af0b](https://github.com/ilanders/ai-for-developers-project-387/commit/1c3af0bd915371c24afd1cc8efa441382a1947d0))
+* **ci:** run OpenCode skills from comments ([#3](https://github.com/ilanders/ai-for-developers-project-387/issues/3)) ([#8](https://github.com/ilanders/ai-for-developers-project-387/issues/8)) ([3ec3df6](https://github.com/ilanders/ai-for-developers-project-387/commit/3ec3df6d8662926a9c19f49e31a3f68d026423cc))
+
+
+### Bug Fixes
+
+* **ci:** expose OpenCode failure status ([#3](https://github.com/ilanders/ai-for-developers-project-387/issues/3)) ([9ac918b](https://github.com/ilanders/ai-for-developers-project-387/commit/9ac918bbcb84ca1cd4ae0a4c5af5836b853cdc48))
+* **ci:** use DeepSeek V4.1 Flash 1017 ([#3](https://github.com/ilanders/ai-for-developers-project-387/issues/3)) ([6e34f5f](https://github.com/ilanders/ai-for-developers-project-387/commit/6e34f5f8697063a425d0e1bbc35b5b6623e37f99))
+
 ## [0.1.0](https://github.com/ilanders/ai-for-developers-project-386/compare/v0.0.1...v0.1.0) (2026-12-08)
 
 
