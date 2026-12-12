@@ -1,0 +1,7 @@
+ignores:
+  - rule: dangerous-triggers
+    file: .github/workflows/opencode.yml
+    reason: >-
+      The issue_comment trigger is required for OpenCode commands. Only the repository owner can start
+      the jobs. OpenCode uses default-branch context with tools denied and a separate job posts the reply.
+    expires: '2027-03-12'
