@@ -60,29 +60,29 @@ jobs:
             has_command=false
           fi
 
-          case "${request,,}" in
-            '@to-spec'|'@to-spec '*|'@to-tickets'|'@to-tickets '*)
-              mode='publish'
-              ;;
-            '@implement-spec'|'@implement-spec '*)
-              mode='implement'
-              ;;
-            *)
-              if [[ "$GITHUB_EVENT_NAME" == 'issue_comment' && "$has_command" == false ]]; then
-                latest_agent_reply=$(gh api --paginate --slurp \
-                  "repos/$GITHUB_REPOSITORY/issues/$number/comments?per_page=100" \
-                  --jq '[.[][] | select(.user.login == "github-actions[bot]") | .body] | last // ""')
-                if [[ "$latest_agent_reply" != *'<!-- opencode:awaiting-owner-approval -->'* ]]; then
-                  exit 0
-                fi
+          if [[ "$has_command" == true ]]; then
+            case "${request,,}" in
+              '@to-spec'|'@to-spec '*|'@to-tickets'|'@to-tickets '*)
                 mode='publish'
-              elif [[ "$has_command" == true ]]; then
+                ;;
+              '@implement-spec'|'@implement-spec '*)
+                mode='implement'
+                ;;
+              *)
                 mode='read'
-              else
-                exit 0
-              fi
-              ;;
-          esac
+                ;;
+            esac
+          elif [[ "$GITHUB_EVENT_NAME" == 'issue_comment' ]]; then
+            latest_agent_reply=$(gh api --paginate --slurp \
+              "repos/$GITHUB_REPOSITORY/issues/$number/comments?per_page=100" \
+              --jq '[.[][] | select(.user.login == "github-actions[bot]") | .body] | last // ""')
+            if [[ "$latest_agent_reply" != *'<!-- opencode:awaiting-owner-approval -->'* ]]; then
+              exit 0
+            fi
+            mode='publish'
+          else
+            exit 0
+          fi
 
           printf 'number=%s\n' "$number" >> "$GITHUB_OUTPUT"
           printf 'mode=%s\n' "$mode" >> "$GITHUB_OUTPUT"
