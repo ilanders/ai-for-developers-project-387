@@ -76,8 +76,8 @@ jobs:
             esac
           elif [[ "$GITHUB_EVENT_NAME" == 'issue_comment' ]]; then
             latest_agent_reply=$(gh api --paginate --slurp \
-              "repos/$GITHUB_REPOSITORY/issues/$number/comments?per_page=100" \
-              --jq '[.[][] | select(.user.login == "github-actions[bot]") | .body] | last // ""')
+              "repos/$GITHUB_REPOSITORY/issues/$number/comments?per_page=100" |
+              jq -r '[.[][] | select(.user.login == "github-actions[bot]") | .body] | last // ""')
             if [[ "$latest_agent_reply" != *'<!-- opencode:awaiting-owner-approval -->'* ]]; then
               exit 0
             fi
@@ -210,8 +210,8 @@ jobs:
 
           if [[ "$AUTO_TRIAGE" == 'true' ]]; then
             comment_id=$(gh api --paginate --slurp \
-              "repos/$GITHUB_REPOSITORY/issues/$DISCUSSION_NUMBER/comments?per_page=100" \
-              --jq '[.[][] | select(.user.login == "github-actions[bot]" and
+              "repos/$GITHUB_REPOSITORY/issues/$DISCUSSION_NUMBER/comments?per_page=100" |
+              jq -r '[.[][] | select(.user.login == "github-actions[bot]" and
                 (.body | contains("<!-- opencode:auto-triage -->")))] | last | .id // empty')
           else
             comment_id=''
