@@ -5,7 +5,8 @@ import { join } from 'node:path'
 const env = process.env
 const repo = env.GITHUB_REPOSITORY
 const marker = '<!-- opencode-draft:v1:'
-const modes = new Set(['setup', 'to-spec', 'to-tickets', 'implement-spec', 'publish'])
+const skills = new Set(['to-spec', 'to-tickets', 'implement-spec'])
+const modes = new Set(['setup', ...skills, 'publish'])
 const editPaths = [
   'apps/api/src/*',
   'apps/api/test/*',
@@ -44,6 +45,10 @@ function decode(value) {
 export function parseComment(body) {
   const [, name, rest = ''] =
     body.trim().match(/^\/(?:oc|opencode)(?:[ \t]+(\S+)([\s\S]*))?$/i) ?? []
+  if (name?.toLowerCase() === 'запусти') {
+    const [, skill, argument = ''] = rest.trimStart().match(/^скилл[ \t]+(\S+)([\s\S]*)$/i) ?? []
+    if (skills.has(skill)) return { mode: skill, argument: argument.trim() }
+  }
   return { mode: modes.has(name) ? name : 'explain', argument: rest.trim() }
 }
 
@@ -170,7 +175,6 @@ function runAgent() {
   const mode = env.OPENCODE_MODE
   const directory = env.OPENCODE_DIRECTORY
   if (mode === 'setup') {
-    const skills = ['to-spec', 'to-tickets', 'implement-spec']
     for (const id of skills) readFileSync(join(directory, '.opencode', 'skills', id, 'SKILL.md'))
     const tracker = readFileSync(join(directory, 'docs/agents/issue-tracker.md'), 'utf8').match(
       /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues/,
@@ -185,7 +189,7 @@ function runAgent() {
       encode({
         body: [
           `Трекер — [GitHub Issues](${tracker}).`,
-          `Установленные скиллы — ${skills.map((id) => `\`${id}\``).join(', ')}.`,
+          `Установленные скиллы — ${[...skills].map((id) => `\`${id}\``).join(', ')}.`,
           `Команда проверок — \`${check}\`.`,
         ].join('\n\n'),
       }),

@@ -19,6 +19,16 @@ test('recognizes skill commands and keeps the original explanation command', () 
   assert.deepEqual(parseComment('/oc publish 1201'), { mode: 'publish', argument: '1201' })
 })
 
+test('accepts the Russian skill command without treating other requests as skill calls', () => {
+  assert.deepEqual(parseComment('/oc запусти скилл to-spec по обсуждению этого issue'), {
+    mode: 'to-spec',
+    argument: 'по обсуждению этого issue',
+  })
+  assert.equal(parseComment('/opencode запусти скилл to-tickets').mode, 'to-tickets')
+  assert.equal(parseComment('/oc запусти скилл publish 1201').mode, 'explain')
+  assert.equal(parseComment('/oc объясни, как запустить скилл to-spec').mode, 'explain')
+})
+
 test('drafts use a single approval marker and can only depend on earlier tickets', () => {
   const second = { title: 'Availability', body: 'Filter available starts.', blockedBy: [1] }
   assert.throws(() => validateDraft('to-tickets', [second, spec]), /blocking dependency/)
