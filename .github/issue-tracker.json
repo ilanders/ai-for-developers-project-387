@@ -1,0 +1,6 @@
+{
+  "autoTriage": {
+    "excludedAuthorAssociations": ["OWNER", "MEMBER", "COLLABORATOR"],
+    "skipLabels": ["needs-info", "ready-for-agent", "ready-for-human", "wontfix"]
+  }
+}

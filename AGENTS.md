@@ -34,6 +34,10 @@
 
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
+### Issue lifecycle
+
+For issue triage, spec or ticket publication, approval, or implementation, follow `docs/agents/issue-lifecycle.md`.
+
 ### Triage labels
 
 Use the default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.

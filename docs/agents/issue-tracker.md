@@ -16,6 +16,16 @@ For the first project's specification and implementation decisions, follow the l
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
 
+## Automatic issue triage
+
+The workflow runs a read-only triage on newly opened issues from external contributors. Its machine-readable author and label filters are in [`.github/issue-tracker.json`](../../.github/issue-tracker.json):
+
+- Skip authors whose association is `OWNER`, `MEMBER`, or `COLLABORATOR`.
+- Skip issues carrying any label configured in `autoTriage.skipLabels`.
+- Do not skip `needs-triage` or category labels; they do not mean the issue has already been handled.
+
+The issue lifecycle, approvals, and links between source issues, specs, and tickets are defined in [`issue-lifecycle.md`](issue-lifecycle.md).
+
 File issues only into the user's own repo. Never file into `mattpocock/skills` (the repo these skills come from) unless the user owns it. In a fork, `gh` can default to the upstream parent, so before the first `gh issue create` of a session, check the target with `gh repo view --json nameWithOwner` and confirm it with the user if it is not their repo.
 
 ## Pull requests as a triage surface
