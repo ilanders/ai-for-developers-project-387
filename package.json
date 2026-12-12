@@ -50,7 +50,7 @@
       "oxfmt --check"
     ],
     "!(*-lock).{json,jsonc}": "oxfmt --check",
-    "*.{css,html,md,mdx,toml,yaml,yml}": "oxfmt --check"
+    "{*.{css,html,md,mdx,toml,yaml,yml},!(.agents)/**/*.{css,html,md,mdx,toml,yaml,yml}}": "oxfmt --check"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
