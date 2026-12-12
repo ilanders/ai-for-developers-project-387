@@ -83,7 +83,7 @@
     { "action": "external_directory", "resource": "*", "effect": "deny" },
     {
       "action": "external_directory",
-      "resource": "$HOME/work/_temp/opencode/*",
+      "resource": "$HOME/work/_temp/opencode-worktrees/*",
       "effect": "allow"
     }
   ]

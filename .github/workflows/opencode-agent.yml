@@ -51,7 +51,7 @@ jobs:
           esac
           cp "$config" opencode.json
           printf '/opencode.json\n' >> .git/info/exclude
-          mkdir -p "$RUNNER_TEMP/opencode"
+          mkdir -p "$RUNNER_TEMP/opencode-worktrees"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git config core.hooksPath /dev/null
@@ -81,7 +81,7 @@ jobs:
           If a skill needs an unanswered owner decision, ask in the reply and stop; never treat a
           cancelled non-interactive question as approval. Continue only on a new owner command.
           For implement-spec, place worktrees and shared exploration notes under
-          "$RUNNER_TEMP/opencode". Use an opencode/ branch, run
+          "$RUNNER_TEMP/opencode-worktrees". Use an opencode/ branch, run
           "env -u GH_TOKEN -u OPENCODE_API_KEY mise run check" before pushing with
           "git push origin HEAD:refs/heads/opencode/<branch-name>" and opening a draft PR.
 
@@ -95,7 +95,7 @@ jobs:
       - name: Prepare the reply output
         id: reply
         run: |
-          reply=$(jq -es '
+          reply=$(jq -res '
             if any(.[]; .type == "error") then
               error((map(select(.type == "error")) | last | .error.status // "OpenCode returned an error") | tostring)
             else
