@@ -3,6 +3,6 @@ ignores:
     file: .github/workflows/opencode.yml
     reason: >-
       The comment triggers are required for OpenCode commands. Only the repository owner can start
-      the jobs. The workflow loads default-branch code, skips fork PRs before model invocation,
-      denies shell and external directory access, and uses separate jobs to test and publish results.
+      the job. The workflow checks out the default branch, skips fork PRs before using the model
+      secret, and loads the OpenCode permission rules from .github/opencode.json.
     expires: '2027-03-12'

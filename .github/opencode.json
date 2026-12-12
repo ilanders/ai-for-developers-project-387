@@ -1,0 +1,69 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode/deepseek-v4.1-flash",
+  "update": "disable",
+  "share": "disabled",
+  "automations": false,
+  "skills": [".opencode/skills"],
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "deny" },
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "glob", "resource": "*", "effect": "allow" },
+    { "action": "grep", "resource": "*", "effect": "allow" },
+    { "action": "edit", "resource": "*", "effect": "allow" },
+    { "action": "skill", "resource": "*", "effect": "allow" },
+    { "action": "subagent", "resource": "general", "effect": "allow" },
+    { "action": "read", "resource": ".git/*", "effect": "deny" },
+    { "action": "edit", "resource": ".git/*", "effect": "deny" },
+    { "action": "edit", "resource": ".github/*", "effect": "deny" },
+    { "action": "edit", "resource": ".opencode/*", "effect": "deny" },
+    { "action": "edit", "resource": "opencode.json", "effect": "deny" },
+    { "action": "shell", "resource": "gh issue view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue create *", "effect": "allow" },
+    { "action": "shell", "resource": "gh label list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh label create *", "effect": "allow" },
+    { "action": "shell", "resource": "gh api repos/*/issues/*", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr diff *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr create *", "effect": "allow" },
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git rev-parse *", "effect": "allow" },
+    { "action": "shell", "resource": "git switch -c opencode/*", "effect": "allow" },
+    { "action": "shell", "resource": "git add *", "effect": "allow" },
+    { "action": "shell", "resource": "git commit *", "effect": "allow" },
+    {
+      "action": "shell",
+      "resource": "git push origin HEAD:refs/heads/opencode/*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "env -u GH_TOKEN -u OPENCODE_API_KEY mise run check",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "env -u GH_TOKEN -u OPENCODE_API_KEY mise run install",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "env -u GH_TOKEN -u OPENCODE_API_KEY mise run test",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "env -u GH_TOKEN -u OPENCODE_API_KEY mise exec -- npm run generate:contract",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "env -u GH_TOKEN -u OPENCODE_API_KEY mise exec -- npm exec --workspace=@ai-calendar/web -- playwright install chromium",
+      "effect": "allow"
+    },
+    { "action": "external_directory", "resource": "*", "effect": "deny" }
+  ]
+}
