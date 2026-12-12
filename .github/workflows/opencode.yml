@@ -61,11 +61,13 @@ jobs:
           fi
 
           if [[ "$has_command" == true ]]; then
-            case "${request,,}" in
-              '@to-spec'|'@to-spec '*|'@to-tickets'|'@to-tickets '*)
+            skill_id=${request%%[[:space:]]*}
+            skill_id=${skill_id#@}
+            case "${skill_id,,}" in
+              to-spec|to-tickets)
                 mode='publish'
                 ;;
-              '@implement-spec'|'@implement-spec '*)
+              implement-spec)
                 mode='implement'
                 ;;
               *)

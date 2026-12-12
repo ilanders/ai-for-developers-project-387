@@ -85,8 +85,8 @@ docker run --rm -p 8080:8080 -e PORT=8080 ai-calendar
 - `/oc explain this issue`
 - `/oc разбери issue #42 по skill triage, предложи следующий шаг и вопросы`
 - `/oc прочитай docs/agents/ и AGENTS.md, назови трекер, доступные скиллы и команду проверок`
-- `/oc @to-spec` и `/oc @to-tickets` — публикация в GitHub Issues
-- `/oc @implement-spec` — реализация тикетов на integration branch с draft PR
+- `/oc to-spec` и `/oc to-tickets` — публикация в GitHub Issues
+- `/oc implement-spec` — реализация тикетов на integration branch с draft PR
 - Автотриаж новых issues запускается без команды и не меняет issue; повторный запуск обновляет его комментарий.
 
 Автотриаж выполняется с read-only токеном, а отдельный job публикует комментарий. Публикация спецификаций и тикетов использует `issues: write`, а агент получает `GH_TOKEN`. Профиль реализации получает нужные ему разрешения. Настройки находятся в [.github/opencode.json](.github/opencode.json), [.github/opencode-issues.json](.github/opencode-issues.json), [.github/opencode-readonly.json](.github/opencode-readonly.json) и фильтрах [.github/issue-tracker.json](.github/issue-tracker.json). Ключ модели хранится в секрете Actions `OPENCODE_API_KEY`.
