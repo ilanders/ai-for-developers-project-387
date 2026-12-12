@@ -74,6 +74,27 @@ docker run --rm -p 8080:8080 -e PORT=8080 ai-calendar
 
 `.opencode/opencode.jsonc.example` содержит безопасный пример подключения Render MCP. Если он нужен вместо или вместе с Railway, добавьте его запись `render` в `mcp.servers`; не заменяйте существующий конфиг целиком. Если Render уже подключён на пользовательском уровне, повторная настройка не нужна.
 
+## OpenCode в GitHub Actions
+
+Команда OpenCode прекратила поддержку своего GitHub App и фирменного Action. Команда `opencode github install` относится к V1. В этом репозитории [воркфлоу OpenCode](.github/workflows/opencode.yml) напрямую запускает CLI 2.5.1 через `opencode run --standalone`. [Решение команды OpenCode](https://github.com/anomalyco/opencode/issues/57911) · [Документация CLI для CI](https://opencode.ai/docs/cli/commands/#ci).
+
+Владелец репозитория запускает воркфлоу новым комментарием с `/oc` или `/opencode`. В обоих событиях, `issue_comment` и `pull_request_review_comment`, указан `types: [created]`. Вызовы с PR из форков пропускаются до запуска модели. Код, настройки трекера, навыки и команды проверок берутся из основной ветки.
+
+Навыки находятся в `.agents/skills/` и используются локальными агентами и OpenCode.
+
+- `/oc explain this issue`
+- `/oc прочитай docs/agents/ и AGENTS.md, назови трекер, доступные скиллы и команду проверок`
+- `/oc @to-spec` и `/oc @to-tickets` — публикация в GitHub Issues
+- `/oc @implement-spec` — реализация тикетов на integration branch с draft PR
+
+Обычные запросы выполняются с read-only токеном; профили публикации и реализации получают только нужные им разрешения. Публикация ответа вынесена в отдельный job, токен которого недоступен модели. Настройки находятся в [.github/opencode.json](.github/opencode.json), [.github/opencode-issues.json](.github/opencode-issues.json) и [.github/opencode-readonly.json](.github/opencode-readonly.json). Ключ модели хранится в секрете Actions `OPENCODE_API_KEY`.
+
+OpenCode запускается в неинтерактивном режиме. Если навык ожидает ответа владельца, он должен запросить его в ответе и остановиться; продолжение запускается новым комментарием владельца. Навык `triage` и его зависимости уже находятся в репозитории, но write-маршрут Actions для triage относится к следующему этапу.
+
+Ответ публикует `github-actions[bot]` в общем обсуждении issue или PR. Подробности выполнения доступны в Actions.
+
+На одно обсуждение допускается один активный прогон владельца. Тайм-ауты заданий указаны в [воркфлоу](.github/workflows/opencode.yml). Пример базового вызова можно увидеть в [issue №5](https://github.com/ilanders/ai-for-developers-project-387/issues/5#issuecomment-7648092828) и [Actions](https://github.com/ilanders/ai-for-developers-project-387/actions/runs/48951602538).
+
 ## Установка
 
 ```bash

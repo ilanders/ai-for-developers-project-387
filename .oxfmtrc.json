@@ -4,5 +4,11 @@
   "semi": false,
   "singleQuote": true,
   "sortPackageJson": false,
-  "ignorePatterns": ["/CHANGELOG.md", "package-lock.json", "**/dist/**", "**/node_modules/**"]
+  "ignorePatterns": [
+    "/CHANGELOG.md",
+    "/.agents/skills/**",
+    "package-lock.json",
+    "**/dist/**",
+    "**/node_modules/**"
+  ]
 }
