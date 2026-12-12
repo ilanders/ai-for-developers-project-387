@@ -72,6 +72,11 @@ jobs:
             request='Automatically triage this newly opened issue. Use the triage skill and the repository issue-lifecycle policy.'
           else
             request=$(jq -r '.comment.body // "" | sub("^/(opencode|oc)( +|$)"; ""; "i")' "$GITHUB_EVENT_PATH")
+            skill_id=
+            read -r skill_id _ <<< "$request"
+            if [[ -f ".agents/skills/$skill_id/SKILL.md" ]]; then
+              request="@$request"
+            fi
           fi
           jq -c '{
             discussion: ((.issue // .pull_request) | {
