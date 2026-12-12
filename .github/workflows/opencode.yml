@@ -52,8 +52,8 @@ jobs:
           fi
 
           comment=$(jq -r '.comment.body // ""' "$GITHUB_EVENT_PATH")
-          if [[ "$comment" =~ ^/(opencode|oc)([[:space:]]|$) ]]; then
-            request=$(printf '%s' "$comment" | sed -E 's#^/(opencode|oc)[[:space:]]*##I')
+          if [[ "$comment" =~ ^/(opencode|oc)( +|$) ]]; then
+            request=$(printf '%s' "$comment" | sed -E 's#^/(opencode|oc)( +|$)##I')
             has_command=true
           else
             request=$comment
