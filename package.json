@@ -11,7 +11,7 @@
   "packageManager": "npm@11.21.3",
   "scripts": {
     "build": "npm run build --workspaces",
-    "check": "npm run check:contract && npm run test && npm run test:e2e && npm run lint && npm run lint:shell && npm run format:check && npm run typecheck && npm run build && npm run knip && npm run lint:actions && npm run scan:secrets && npm run scan:vulnerabilities",
+    "check": "npm run check:contract && npm run test && npm run test:actions && npm run test:e2e && npm run lint && npm run lint:shell && npm run format:check && npm run typecheck && npm run build && npm run knip && npm run lint:actions && npm run scan:secrets && npm run scan:vulnerabilities",
     "check:contract": "npm run generate:contract && changes=$(git status --porcelain=v1 --untracked-files=all -- tsp-output apps/web/src/generated) && if [ -n \"$changes\" ]; then printf '%s\\n' \"$changes\"; exit 1; fi",
     "generate:contract": "tsp compile . --warn-as-error && npm run generate:api --workspace=@ai-calendar/web && oxfmt --write apps/web/src/generated/api.ts",
     "fix": "oxfmt .",
@@ -27,6 +27,7 @@
     "scan:secrets": "betterleaks git . --redact",
     "scan:vulnerabilities": "osv-scanner scan source -r .",
     "test": "npm run test --workspaces",
+    "test:actions": "node --test .github/scripts/opencode.test.mjs",
     "test:e2e": "npm run test:e2e --workspace=@ai-calendar/web",
     "typecheck": "npm run typecheck --workspaces"
   },
