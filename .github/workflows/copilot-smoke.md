@@ -14,6 +14,7 @@ permissions:
   copilot-requests: none
 engine:
   id: copilot
+model: gpt-6-luna
 timeout-minutes: 5
 tools:
   github:
@@ -22,6 +23,8 @@ safe-outputs:
   create-issue: false
   report-issues: false
   staged: true
+  threat-detection:
+    model: gpt-6-luna
 ---
 
 Verify that Copilot can read this checkout and the repository's issue tracker.
