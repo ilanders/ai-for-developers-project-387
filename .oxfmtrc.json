@@ -7,6 +7,7 @@
   "ignorePatterns": [
     "/CHANGELOG.md",
     "/.agents/skills/**",
+    "/.github/workflows/copilot-smoke.lock.yml",
     "package-lock.json",
     "**/dist/**",
     "**/node_modules/**"
