@@ -68,6 +68,14 @@ jobs:
                 mode='publish'
                 ;;
               implement-spec)
+                if [[ "$GITHUB_EVENT_NAME" != 'issue_comment' ]] ||
+                  jq -e '.issue.pull_request' "$GITHUB_EVENT_PATH" > /dev/null; then
+                  exit 0
+                fi
+                if [[ ! "$request" =~ ^implement-spec[[:space:]]+#([0-9]+)[[:space:]]*$ ]]; then
+                  echo 'implement-spec requires a spec issue reference: /oc implement-spec #<spec>' >&2
+                  exit 1
+                fi
                 mode='implement'
                 ;;
               *)

@@ -6,6 +6,13 @@ disable-model-invocation: true
 
 You have been provided a spec. This spec should have tickets associated with it, describing how to implement the spec.
 
+In this repository, implementation is started with `/oc implement-spec #<spec>` on the source
+issue. Treat that owner command as agreement with the referenced spec and its ticket plan. Before
+changing code, verify that the command is on the source issue, the referenced issue is its linked
+spec, and the spec has a ticket-plan approval comment from the repository owner. If any link or
+approval is missing, ask the owner and stop. The draft PR must link the source issue, spec, agreed
+tickets, the command comment, and ticket-plan approval comment.
+
 The issue tracker should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
 
 The goal is the entire spec implemented on a single **integration branch**, with every ticket resolved the way the issue tracker closes work.
