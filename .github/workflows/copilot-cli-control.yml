@@ -1,0 +1,26 @@
+name: Copilot CLI control
+
+on:
+  push:
+    branches:
+      - codex/copilot-smoke
+    paths:
+      - .github/workflows/copilot-cli-control.yml
+
+permissions: {}
+
+jobs:
+  control:
+    if: github.repository == 'ilanders/ai-for-developers-project-387'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm install --global @github/copilot@1.0.115
+      - name: Check inference without repository access
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+        run: copilot --model gpt-6-luna --prompt 'Reply exactly COPILOT_SMOKE_OK' --no-ask-user --silent
