@@ -89,6 +89,7 @@ const ticket = {
   html_url: web + '/issues/20',
   repository_url: api,
   updated_at: spec.updated_at,
+  node_id: 'ticket-node',
   title: 'Select a meeting type',
   body: 'Show bookings for the selected type',
 }
@@ -96,10 +97,13 @@ const path = 'repos/' + repository + '/issues/'
 const children = path + '19/sub_issues?per_page=100'
 const ticketTimeline = path + '20/timeline?per_page=100'
 const approved = {
+  [path + 'comments/42']: { body: '/oc implement-spec #19', user: { id: 1 } },
   [path + '19']: spec,
   [children]: [[ticket]],
   [path + '19/timeline?per_page=100']: [[]],
   [ticketTimeline]: [[]],
+  [path + '20/dependencies/blocked_by?per_page=100']: [[]],
+  graphql: { data: { node: { lastEditedAt: '2026-12-14T12:01:00Z' } } },
 }
 
 test('the owner command resolves a native spec and all pages of its tickets into PR evidence', (t) => {
@@ -109,6 +113,7 @@ test('the owner command resolves a native spec and all pages of its tickets into
       ...approved,
       [children]: [[ticket], [otherTicket]],
       [path + '21/timeline?per_page=100']: [[]],
+      [path + '21/dependencies/blocked_by?per_page=100']: [[ticket]],
     },
   })
   assert.equal(result.status, 0, result.stderr)
@@ -119,12 +124,30 @@ test('the owner command resolves a native spec and all pages of its tickets into
     scope.tickets.map(({ url }) => url),
     [web + '/issues/20', web + '/issues/21'],
   )
+  assert.deepEqual(scope.tickets[1].blockedBy, [web + '/issues/20'])
   assert.equal(scope.command, web + '/issues/18#issuecomment-42')
+})
+
+test('comments or labels added after approval leave the approved content valid', (t) => {
+  const result = run(t, 'approval', '/oc implement-spec #19', {
+    responses: {
+      ...approved,
+      [children]: [[{ ...ticket, updated_at: '2026-12-14T12:01:00Z' }]],
+      graphql: { data: { node: { lastEditedAt: null } } },
+    },
+  })
+  assert.equal(result.status, 0, result.stderr)
 })
 
 test('implementation requires the owner, a linked spec, and an unchanged ticket plan', (t) => {
   for (const [options, expected] of [
     [{ author: 2 }, /owner command/],
+    [
+      {
+        responses: { ...approved, [path + 'comments/42']: { body: 'cancelled', user: { id: 1 } } },
+      },
+      /new command/,
+    ],
     [
       {
         responses: {

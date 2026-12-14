@@ -6,11 +6,13 @@ const eventName = process.env.GITHUB_EVENT_NAME
 const repository = process.env.GITHUB_REPOSITORY
 const endpoint = `repos/${repository}`
 
-function github(path, paginate = false) {
-  const options = paginate ? ['--paginate', '--slurp'] : []
+function github(path, ...options) {
   const result = execFileSync('gh', ['api', path, ...options], { encoding: 'utf8' })
-  const data = JSON.parse(result)
-  return paginate ? data.flat() : data
+  return JSON.parse(result)
+}
+
+function githubPages(path) {
+  return github(path, '--paginate', '--slurp').flat()
 }
 
 function ownerCommand() {
@@ -60,6 +62,7 @@ function specNumber(request) {
 }
 
 const scopeEvents = new Set([
+  'renamed',
   'parent_issue_added',
   'parent_issue_removed',
   'sub_issue_added',
@@ -70,10 +73,33 @@ const scopeEvents = new Set([
   'blocking_removed',
 ])
 
+function bodyEditedAfter(issue, approvedAt) {
+  if (issue.updated_at <= approvedAt) return false
+
+  const result = github(
+    'graphql',
+    '-f',
+    'query=query($id: ID!) { node(id: $id) { ... on Issue { lastEditedAt } } }',
+    '-f',
+    `id=${issue.node_id}`,
+  )
+  const issueEdit = result.data.node
+  if (!issueEdit) throw new Error(`Could not verify the edit history of issue #${issue.number}`)
+  return issueEdit.lastEditedAt !== null && issueEdit.lastEditedAt > approvedAt
+}
+
 function approval() {
   const number = specNumber(ownerCommand())
   if (!number || eventName !== 'issue_comment' || event.issue.pull_request) {
     throw new Error('Implementation requires an owner command on the source issue')
+  }
+
+  const currentComment = github(`${endpoint}/issues/comments/${event.comment.id}`)
+  if (
+    currentComment.body !== event.comment.body ||
+    currentComment.user.id !== event.comment.user.id
+  ) {
+    throw new Error('The approval comment changed. Use a new command on the source issue.')
   }
 
   const spec = github(`${endpoint}/issues/${number}`)
@@ -84,17 +110,27 @@ function approval() {
     throw new Error(`Spec #${number} must be a child of source issue #${event.issue.number}`)
   }
 
-  const tickets = github(`${endpoint}/issues/${number}/sub_issues?per_page=100`, true)
+  const tickets = githubPages(`${endpoint}/issues/${number}/sub_issues?per_page=100`)
   if (tickets.length === 0) throw new Error(`Spec #${number} has no linked tickets`)
   if (tickets.some((ticket) => ticket.repository_url !== event.repository.url)) {
     throw new Error(`All tickets for spec #${number} must belong to ${repository}`)
   }
 
+  const ticketPlan = tickets
+    .sort((a, b) => a.number - b.number)
+    .map((ticket) => ({
+      ...describe(ticket),
+      blockedBy: githubPages(
+        `${endpoint}/issues/${ticket.number}/dependencies/blocked_by?per_page=100`,
+      )
+        .map((blocker) => blocker.html_url)
+        .sort(),
+    }))
   const approvedAt = event.comment.created_at
   for (const issue of [spec, ...tickets]) {
-    const timeline = github(`${endpoint}/issues/${issue.number}/timeline?per_page=100`, true)
+    const timeline = githubPages(`${endpoint}/issues/${issue.number}/timeline?per_page=100`)
     if (
-      issue.updated_at > approvedAt ||
+      bodyEditedAfter(issue, approvedAt) ||
       timeline.some((item) => item.created_at > approvedAt && scopeEvents.has(item.event))
     ) {
       throw new Error(
@@ -110,15 +146,27 @@ function approval() {
   const scope = {
     source: event.issue.html_url,
     spec: describe(spec),
-    tickets: tickets.sort((a, b) => a.number - b.number).map(describe),
+    tickets: ticketPlan,
     command: event.comment.html_url,
+    branch: `opencode/source-${event.issue.number}-approval-${event.comment.id}`,
   }
   process.stdout.write(JSON.stringify(scope) + '\n')
 }
 
 try {
-  if (process.argv[2] === 'approval') approval()
-  else route()
+  switch (process.argv[2]) {
+    case 'approval':
+      approval()
+      break
+    case 'request':
+      process.stdout.write(ownerCommand() ?? '')
+      break
+    case 'route':
+      route()
+      break
+    default:
+      throw new Error('Expected route, request, or approval')
+  }
 } catch (error) {
   console.error(error.message)
   process.exitCode = 1

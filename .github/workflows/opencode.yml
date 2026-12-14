@@ -29,7 +29,7 @@ jobs:
           (github.event.comment.body == '/oc' || startsWith(github.event.comment.body, '/oc ') ||
            github.event.comment.body == '/opencode' || startsWith(github.event.comment.body, '/opencode ')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
     permissions:
       contents: read
       issues: read
@@ -44,11 +44,16 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
 
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        with:
+          version: 2026.12.3
+          install_args: node
+
       - name: Check the discussion and select the mode
         id: discussion
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node .github/scripts/opencode-issue.mjs route >> "$GITHUB_OUTPUT"
+        run: mise exec -- node .github/scripts/opencode-issue.mjs route >> "$GITHUB_OUTPUT"
 
   prepare-auto-triage:
     if: github.event_name == 'issues' && github.event.action == 'opened'
@@ -94,7 +99,6 @@ jobs:
     uses: ./.github/workflows/opencode-agent.yml
     with:
       mode: triage
-      discussion_number: ${{ format('{0}', github.event.issue.number) }}
     secrets:
       OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
 
@@ -108,7 +112,6 @@ jobs:
     uses: ./.github/workflows/opencode-agent.yml
     with:
       mode: read
-      discussion_number: ${{ needs.prepare.outputs.number }}
     secrets:
       OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
 
@@ -123,7 +126,6 @@ jobs:
     with:
       mode: publish
       skill: ${{ needs.prepare.outputs.skill }}
-      discussion_number: ${{ needs.prepare.outputs.number }}
     secrets:
       OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
 
@@ -137,7 +139,6 @@ jobs:
     uses: ./.github/workflows/opencode-agent.yml
     with:
       mode: implement
-      discussion_number: ${{ needs.prepare.outputs.number }}
     secrets:
       OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
 

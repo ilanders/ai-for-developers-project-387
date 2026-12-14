@@ -1,9 +1,9 @@
 # Issue lifecycle
 
-These rules govern GitHub Actions runs of the pinned `triage`, `to-spec`, `to-tickets`, and
-`implement-spec` skills. Follow this document when the skill describes a different approval flow.
-Direct invocations outside GitHub Actions follow the user's request and the skill's normal
-interaction flow.
+Use these repository rules with the pinned `triage`, `to-spec`, `to-tickets`, and
+`implement-spec` skills. The comment commands and approval checks apply to GitHub Actions.
+Direct invocations follow the user's request and the skill's normal interaction flow.
+Keep the issue links, dependency conventions, and publication labels in both environments.
 
 ## Intake
 
@@ -44,10 +44,10 @@ owner command starts the workflow.
 - The repository owner comments `/oc implement-spec #<spec>` on the source issue after reviewing
   the spec and its ticket plan. This comment approves that scope and starts implementation.
 - Before OpenCode runs, the workflow checks the command author, the spec's native parent link,
-  and the presence of linked tickets in the repository. It checks GitHub issue updates and
-  changes to the related issue links and dependencies against the time of the command.
+  and the presence of linked tickets in the repository. It checks changes to issue titles, descriptions,
+  related issue links, and dependencies against the time of the command.
 - If the work needs a material scope change, update the spec or tickets and have the owner
   send a new `/oc implement-spec #<spec>` command on the source issue.
 - Implement the verified scope. Include the workflow-provided links to the source issue,
-  spec, agreed tickets, and owner command in the draft PR. The PR closes the related issues
-  on merge.
+  spec, agreed tickets, and owner command in the draft PR. The workflow rechecks the approved
+  scope and links before reporting the PR as complete. The PR closes the related issues on merge.
