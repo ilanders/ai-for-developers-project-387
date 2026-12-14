@@ -1,13 +1,9 @@
 # Issue lifecycle
 
-This repository keeps the upstream `triage`, `to-spec`, `to-tickets`, and `implement-spec`
-skills pinned. Follow those skills together with these repo-specific rules; when generic skill
-instructions differ, this repository policy takes precedence. The issue-comment approval gates in
-this document apply only when a skill is run by GitHub Actions, including automatic issue-event runs
-and explicit commands or replies handled by Actions. Direct skill invocations outside GitHub Actions
-follow the user's request and the skill's normal interaction flow; this document does not require
-approval comments on issues for those invocations. Other issue-graph and publication conventions
-below still apply as relevant.
+Use these repository rules with the pinned `triage`, `to-spec`, `to-tickets`, and
+`implement-spec` skills. The comment commands and approval checks apply to GitHub Actions.
+Direct invocations follow the user's request and the skill's normal interaction flow.
+Keep the issue links, dependency conventions, and publication labels in both environments.
 
 ## Intake
 
@@ -17,46 +13,43 @@ below still apply as relevant.
 - Automatic triage is preliminary and read-only. The repository owner decides whether to continue
   with `to-spec`.
 
-## Specification and approval
+## Publish a specification
 
-- `to-spec` must produce a spec that covers the primary, negative, and adjacent user scenarios.
-- In GitHub Actions, present the complete spec for repository-owner review and wait for an
-  unambiguous approval before publishing it as a child issue of the source issue.
-- In GitHub Actions, record that approval as the repository owner's comment on the source issue. Use
-  the comment permalink and source issue link in the spec body.
-- Create the spec with the configured `ready-for-agent` label in the create operation so the
-  `issues.opened` event sees the skip label immediately.
+- The repository owner comments `/oc to-spec` on the source issue at the root of the issue
+  hierarchy. That command authorizes publication of its specification.
+- Cover the primary, negative, and adjacent user scenarios and include the testing decisions.
+  If a necessary behavior or testing decision is missing, ask in the discussion and wait for
+  the owner to answer and repeat `/oc to-spec`.
+- Create the specification as a child of the source issue with the configured `ready-for-agent`
+  label in the create operation. Link back to the source issue in the spec body.
+- If the specification is already linked, point the owner to it. Read the source and its
+  discussion on each invocation so a repeated command can use the owner's answers.
 
-## Ticket plan, approval, and links
+## Publish the ticket plan
 
-- `to-tickets` takes the relevant spec issue as its source. In GitHub Actions, present the proposed
-  ticket list and blocking edges, then wait for a separate repository-owner approval before creating
-  any ticket issues.
-- In GitHub Actions, record the ticket-plan approval as the repository owner's comment on the spec
-  issue.
-- Create each ticket as a child issue of the spec, in dependency order, with `ready-for-agent`
-  applied during creation. Add native GitHub blocking relationships for the proposed edges.
-- Every ticket body must link to the source issue and spec issue. In GitHub Actions, also link to the
-  spec-approval and ticket-plan approval comments. Keep the parent-child hierarchy as source issue →
-  spec → tickets.
-- Do not close or modify a parent issue while publishing its children.
+- The repository owner comments `/oc to-tickets` on the published specification, a direct child
+  of the source issue in the same repository. Read the specification and its source issue.
+  If there is a necessary unanswered decision, ask in the spec discussion and wait for the
+  owner to answer and repeat `/oc to-tickets`.
+- Create each ticket as a child of the spec, in dependency order, with `ready-for-agent` applied
+  during creation. Link the source issue and spec in every ticket body. Record blocking
+  relationships with GitHub's native issue dependencies.
+- On a repeat invocation, inspect the existing children and reuse tickets that already cover
+  the same work. Leave the parent issue open and preserve its content.
 
-## Recognizing approval
+Use `/opencode` as an alias for `/oc`. Ordinary comments are discussion context. A new
+owner command starts the workflow.
 
-- In GitHub Actions, only a comment from the repository owner can approve a spec or ticket plan.
-- In GitHub Actions, approval is contextual, not a fixed command. Clear affirmative replies such as
-  “ок”, “не возражаю”, or “вперёд” approve the specific artifact in the latest explicit approval
-  request.
-- In GitHub Actions, a conditional, ambiguous, or non-affirmative reply is not approval; ask a
-  follow-up and stop.
-- In GitHub Actions, an approval request is marked with a hidden workflow marker so a plain
-  repository-owner reply can continue the pending publish step.
-- In GitHub Actions, approval comments are evidence for the implementation gate. Preserve their
-  permalinks in the issue graph.
+## Approve and start implementation
 
-## Implementation gate
-
-- In GitHub Actions, before changing code, `implement-spec` must locate both the spec-approval
-  comment and ticket-plan approval comment in the linked issues.
-- In GitHub Actions, if either approval is missing, unclear, or not from the repository owner, do
-  not implement. Ask the repository owner for the missing approval.
+- The repository owner comments `/oc implement-spec #<spec>` on the source issue after reviewing
+  the spec and its ticket plan. This comment approves that scope and starts implementation.
+- Before OpenCode runs, the workflow checks the command author, the spec's native parent link,
+  and the presence of linked tickets in the repository. It checks changes to issue titles, descriptions,
+  related issue links, and dependencies against the time of the command.
+- If the work needs a material scope change, update the spec or tickets and have the owner
+  send a new `/oc implement-spec #<spec>` command on the source issue.
+- OpenCode hands off the finished, checked commits on a local branch. If it needs a decision,
+  it replies to the source issue with its question and leaves the work local.
+- The workflow rechecks the approved scope before pushing and creates a draft PR with closing
+  references for the source issue, spec, and agreed tickets, plus the owner command permalink.
