@@ -14,7 +14,7 @@ permissions:
   copilot-requests: none
 engine:
   id: copilot
-model: claude-haiku-4.5
+model-routing: false
 timeout-minutes: 5
 tools:
   github:
@@ -24,7 +24,7 @@ safe-outputs:
   report-issues: false
   staged: true
   threat-detection:
-    model: claude-haiku-4.5
+    model: auto
 ---
 
 Verify that Copilot can read this checkout and the repository's issue tracker.
