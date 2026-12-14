@@ -26,76 +26,29 @@ jobs:
           github.event.comment.user.id == github.event.repository.owner.id &&
           (github.event_name != 'pull_request_review_comment' ||
            github.event.pull_request.head.repo.full_name == github.repository) &&
-          ((github.event.comment.body == '/oc' || startsWith(github.event.comment.body, '/oc ') ||
-            github.event.comment.body == '/opencode' || startsWith(github.event.comment.body, '/opencode ')) ||
-           (github.event_name == 'issue_comment' && !github.event.issue.pull_request)) }}
+          (github.event.comment.body == '/oc' || startsWith(github.event.comment.body, '/oc ') ||
+           github.event.comment.body == '/opencode' || startsWith(github.event.comment.body, '/opencode ')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
+      contents: read
       issues: read
       pull-requests: read
     outputs:
       number: ${{ steps.discussion.outputs.number }}
       mode: ${{ steps.discussion.outputs.mode }}
+      skill: ${{ steps.discussion.outputs.skill }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
       - name: Check the discussion and select the mode
         id: discussion
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          number=$(jq -er '(.issue // .pull_request).number' "$GITHUB_EVENT_PATH")
-          if jq -e '.issue.pull_request' "$GITHUB_EVENT_PATH" > /dev/null; then
-            head_repo=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.head.repo.full_name')
-            if [[ "$head_repo" != "$GITHUB_REPOSITORY" ]]; then
-              exit 0
-            fi
-          fi
-
-          comment=$(jq -r '.comment.body // ""' "$GITHUB_EVENT_PATH")
-          if [[ "$comment" =~ ^/(opencode|oc)( +|$) ]]; then
-            request=$(printf '%s' "$comment" | sed -E 's#^/(opencode|oc)( +|$)##I')
-            has_command=true
-          else
-            request=$comment
-            has_command=false
-          fi
-
-          if [[ "$has_command" == true ]]; then
-            skill_id=${request%%[[:space:]]*}
-            skill_id=${skill_id#@}
-            case "${skill_id,,}" in
-              to-spec|to-tickets)
-                mode='publish'
-                ;;
-              implement-spec)
-                if [[ "$GITHUB_EVENT_NAME" != 'issue_comment' ]] ||
-                  jq -e '.issue.pull_request' "$GITHUB_EVENT_PATH" > /dev/null; then
-                  exit 0
-                fi
-                if [[ ! "$request" =~ ^implement-spec[[:space:]]+#([0-9]+)[[:space:]]*$ ]]; then
-                  echo 'implement-spec requires a spec issue reference: /oc implement-spec #<spec>' >&2
-                  exit 1
-                fi
-                mode='implement'
-                ;;
-              *)
-                mode='read'
-                ;;
-            esac
-          elif [[ "$GITHUB_EVENT_NAME" == 'issue_comment' ]]; then
-            latest_agent_reply=$(gh api --paginate --slurp \
-              "repos/$GITHUB_REPOSITORY/issues/$number/comments?per_page=100" |
-              jq -r '[.[][] | select(.user.login == "github-actions[bot]") | .body] | last // ""')
-            if [[ "$latest_agent_reply" != *'<!-- opencode:awaiting-owner-approval -->'* ]]; then
-              exit 0
-            fi
-            mode='publish'
-          else
-            exit 0
-          fi
-
-          printf 'number=%s\n' "$number" >> "$GITHUB_OUTPUT"
-          printf 'mode=%s\n' "$mode" >> "$GITHUB_OUTPUT"
+        run: node .github/scripts/opencode-issue.mjs route >> "$GITHUB_OUTPUT"
 
   prepare-auto-triage:
     if: github.event_name == 'issues' && github.event.action == 'opened'
@@ -169,6 +122,7 @@ jobs:
     uses: ./.github/workflows/opencode-agent.yml
     with:
       mode: publish
+      skill: ${{ needs.prepare.outputs.skill }}
       discussion_number: ${{ needs.prepare.outputs.number }}
     secrets:
       OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}

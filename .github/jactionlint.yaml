@@ -3,7 +3,7 @@ ignores:
     file: .github/workflows/opencode.yml
     reason: >-
       The issue-opened trigger runs read-only triage only for external authors and issues without
-      configured skip labels. Comment commands and approval replies are restricted to the repository
+      configured skip labels. Explicit comment commands are restricted to the repository
       owner. The workflow checks out the default branch, skips fork PR comments before using the
       model secret, and loads checked-in issue policy and mode-specific permission profiles.
     expires: '2027-03-12'
