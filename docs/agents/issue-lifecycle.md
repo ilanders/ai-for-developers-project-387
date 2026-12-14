@@ -56,7 +56,11 @@ below still apply as relevant.
 
 ## Implementation gate
 
-- In GitHub Actions, before changing code, `implement-spec` must locate both the spec-approval
-  comment and ticket-plan approval comment in the linked issues.
-- In GitHub Actions, if either approval is missing, unclear, or not from the repository owner, do
-  not implement. Ask the repository owner for the missing approval.
+- The repository owner starts implementation explicitly by commenting `/oc implement-spec #<spec>` on the source issue. This command records the owner's agreement with the linked spec and ticket plan and routes the run to implementation; it does not depend on the publication approval marker.
+- In GitHub Actions, before changing code, `implement-spec` must verify that the command comment is
+  from the repository owner, that the referenced issue is the linked spec, and that the spec has a
+  ticket-plan approval comment from the repository owner.
+- If the command, spec link, or ticket-plan approval is missing or unclear, do not implement. Ask
+  the repository owner for the missing information or approval.
+- The implementation draft PR must link the source issue, spec, agreed tickets, the command comment,
+  and the ticket-plan approval comment.

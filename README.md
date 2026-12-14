@@ -86,12 +86,12 @@ docker run --rm -p 8080:8080 -e PORT=8080 ai-calendar
 - `/oc разбери issue #42 по skill triage, предложи следующий шаг и вопросы`
 - `/oc прочитай docs/agents/ и AGENTS.md, назови трекер, доступные скиллы и команду проверок`
 - `/oc to-spec` и `/oc to-tickets` — публикация в GitHub Issues
-- `/oc implement-spec` — реализация тикетов на integration branch с draft PR
+- `/oc implement-spec #<spec>` в исходном issue — согласие владельца со спецификацией и списком тикетов и запуск реализации на integration branch с draft PR
 - Автотриаж новых issues запускается без команды и не меняет issue; повторный запуск обновляет его комментарий.
 
 Автотриаж выполняется с read-only токеном, а отдельный job публикует комментарий. Публикация спецификаций и тикетов использует `issues: write`, а агент получает `GH_TOKEN`. Профиль реализации получает нужные ему разрешения. Настройки находятся в [.github/opencode.json](.github/opencode.json), [.github/opencode-issues.json](.github/opencode-issues.json), [.github/opencode-readonly.json](.github/opencode-readonly.json) и фильтрах [.github/issue-tracker.json](.github/issue-tracker.json). Ключ модели хранится в секрете Actions `OPENCODE_API_KEY`.
 
-OpenCode запускается в неинтерактивном режиме. Если навык ожидает ответа владельца, он должен запросить его и остановиться; ясный ответ владельца продолжает ожидаемое согласование, неоднозначный — нет. Контракт согласования и связей между исходным issue, спецификацией и тикетами находится в [`docs/agents/issue-lifecycle.md`](docs/agents/issue-lifecycle.md).
+OpenCode запускается в неинтерактивном режиме. Для публикации спеки и тикетов ясный ответ владельца на запрос согласования продолжает процесс, неоднозначный — нет. Реализацию запускает отдельная команда `/oc implement-spec #<spec>` в исходном issue: она фиксирует согласие владельца со спецификацией и списком тикетов. Контракт согласования и связей между исходным issue, спецификацией и тикетами находится в [`docs/agents/issue-lifecycle.md`](docs/agents/issue-lifecycle.md).
 
 Ответ публикует `github-actions[bot]` в общем обсуждении issue или PR. Подробности выполнения доступны в Actions.
 

@@ -111,6 +111,10 @@ jobs:
           "$RUNNER_TEMP/opencode-worktrees". Use an opencode/ branch, run
           "env -u GH_TOKEN -u OPENCODE_API_KEY mise run check" before pushing with
           "git push origin HEAD:refs/heads/opencode/<branch-name>" and opening a draft PR.
+          The owner starts this mode with /oc implement-spec #<spec> on the source issue; treat
+          that explicit command as agreement with the spec and ticket plan. Read the referenced
+          spec and its tickets, and include links to the source issue, spec, agreed tickets, and
+          the owner's command and ticket-plan approval comments in the draft PR.
 
           ${request:-Explain this discussion.}
           PROMPT
