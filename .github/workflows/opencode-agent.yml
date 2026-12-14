@@ -6,7 +6,7 @@ on:
       mode:
         required: true
         type: string
-      skill:
+      spec_number:
         type: string
         default: ''
     secrets:
@@ -60,62 +60,86 @@ jobs:
           MODE: ${{ inputs.mode }}
 
       - name: Run OpenCode
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           HUSKY: '0'
           MODE: ${{ inputs.mode }}
-          SKILL: ${{ inputs.skill }}
+          SPEC_NUMBER: ${{ inputs.spec_number }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           : "${OPENCODE_API_KEY:?Configure the OPENCODE_API_KEY Actions secret}"
           if [[ "$MODE" == 'triage' ]]; then
             request='Automatically triage this newly opened issue. Use the triage skill and the repository issue-lifecycle policy.'
           else
-            request=$(mise exec -- node .github/scripts/opencode-issue.mjs request)
-            if [[ "$MODE" == 'read' ]]; then
-              skill_id=
-              read -r skill_id _ <<< "$request"
-              if [[ -f ".agents/skills/$skill_id/SKILL.md" ]]; then
-                request="@$request"
-              fi
+            request=$(jq -r '.comment.body | sub("^/(opencode|oc)( +|$)"; ""; "i")' "$GITHUB_EVENT_PATH")
+            read -r skill _ <<< "$request"
+            if [[ -f ".agents/skills/$skill/SKILL.md" ]]; then
+              request="@$request"
             fi
           fi
 
           approval="$RUNNER_TEMP/opencode-approval.json"
           printf 'null\n' > "$approval"
-          case "$MODE" in
-            publish)
-              workflow_instructions="Use the @$SKILL skill and the publication rules in docs/agents/issue-lifecycle.md. The explicit command authorizes publication within its scope. If a necessary owner decision is missing, ask in the reply and wait for the owner to repeat the command."
-              ;;
-            implement)
-              mise exec -- node .github/scripts/opencode-issue.mjs approval > "$approval"
-              branch=$(jq -er '.branch' "$approval")
-              evidence=$(jq -r '
-                "## Approved scope",
-                "",
-                "- Source issue: " + .source,
-                "- Specification: " + .spec.url,
-                "- Owner approval: " + .command,
-                (.tickets[] | "- Ticket: " + .url),
-                "",
-                (([.source, .spec.url] + [.tickets[].url])[] | "Closes " + .)
-              ' "$approval")
-              workflow_instructions=$(cat <<INSTRUCTIONS
-          Use @implement-spec with the spec, tickets, and dependency graph in the approved JSON scope.
-          Use that snapshot for implementation decisions. If live GitHub differs materially from
-          the approved scope, or the work needs a scope change, ask for a new owner command and stop.
-          Place worktrees and shared exploration notes under "$RUNNER_TEMP/opencode-worktrees".
-          Use $branch as the integration branch and leave it available for PR verification.
-          Run "env -u GH_TOKEN -u OPENCODE_API_KEY mise run check" before pushing the branch.
-          Keep the implementation PR in draft. When opening or updating it, include this exact
-          section in the body and leave issue closure to the PR merge:
-
-          $evidence
+          instructions=''
+          if [[ "$MODE" == 'publish' ]]; then
+            instructions='The owner command authorizes publication. Follow the issue lifecycle rules for native issue links. Ask about any missing decision in the reply and wait for the owner to repeat the command.'
+          elif [[ "$MODE" == 'implement' ]]; then
+            approved_scope() {
+              query=$(cat <<'GRAPHQL'
+          query($owner: String!, $repo: String!, $spec: Int!, $since: DateTime!, $comment: ID!) {
+            node(id: $comment) { ... on IssueComment { body } }
+            repository(owner: $owner, name: $repo) { issue(number: $spec) {
+              ...Scope
+              parent { url }
+              subIssues(first: 100) { nodes { ...Scope } }
+            } }
+          }
+          fragment Scope on Issue {
+            url title body lastEditedAt
+            repository { nameWithOwner }
+            blockedBy(first: 100) { nodes { url } }
+            timelineItems(first: 1, since: $since, itemTypes: [
+              RENAMED_TITLE_EVENT, PARENT_ISSUE_ADDED_EVENT, PARENT_ISSUE_REMOVED_EVENT,
+              SUB_ISSUE_ADDED_EVENT, SUB_ISSUE_REMOVED_EVENT, BLOCKED_BY_ADDED_EVENT,
+              BLOCKED_BY_REMOVED_EVENT, BLOCKING_ADDED_EVENT, BLOCKING_REMOVED_EVENT
+            ]) { nodes { __typename } }
+          }
+          GRAPHQL
+              )
+              gh api graphql -F "owner=${GITHUB_REPOSITORY%/*}" -F "repo=${GITHUB_REPOSITORY#*/}" \
+                -F "spec=$SPEC_NUMBER" -F "since=$(jq -er '.comment.created_at' "$GITHUB_EVENT_PATH")" \
+                -F "comment=$(jq -er '.comment.node_id' "$GITHUB_EVENT_PATH")" -f "query=$query" |
+                jq -ce --slurpfile event "$GITHUB_EVENT_PATH" --arg repo "$GITHUB_REPOSITORY" '
+                  $event[0] as $event |
+                  def unchanged:
+                    (.lastEditedAt // "") <= $event.comment.created_at and .timelineItems.nodes == [];
+                  select(.data.node.body == $event.comment.body) | .data.repository.issue |
+                  select(.parent.url == $event.issue.html_url and unchanged) |
+                  select((.subIssues.nodes | length) > 0) |
+                  select(all(.subIssues.nodes[]; .repository.nameWithOwner == $repo and unchanged))
+                '
+            }
+            if ! approved_scope > "$approval"; then
+              echo 'Approval must name a child specification with linked tickets. Send a new owner command if the approval or scope changed.' >&2
+              exit 1
+            fi
+            branch=$(jq -er '"opencode/source-\(.issue.number)-approval-\(.comment.id)"' "$GITHUB_EVENT_PATH")
+            approval_url=$(jq -er '.comment.html_url' "$GITHUB_EVENT_PATH")
+            links=$(jq -r '.parent.url, .url, .subIssues.nodes[].url' "$approval")
+            instructions=$(cat <<INSTRUCTIONS
+          Use @implement-spec with the approved specification, tickets, and dependencies in the JSON context.
+          Keep work within that scope. Ask for a new owner command before implementing any material change.
+          Use $branch as the integration branch and worktrees under "$RUNNER_TEMP/opencode-worktrees".
+          Run "env -u GH_TOKEN -u OPENCODE_API_KEY mise run check" before pushing with
+          "git push origin HEAD:refs/heads/$branch". Open a draft PR against the default branch and include:
+          $approval_url
+          Add a closing reference for each of the following issues:
+          $links
           INSTRUCTIONS
           )
-              ;;
-            *) workflow_instructions='' ;;
-          esac
+          fi
 
           jq -c --slurpfile approved "$approval" '{
             approval: $approved[0],
@@ -140,7 +164,7 @@ jobs:
           disclaimer required by the triage skill. Give the category and state recommendation as
           text, reasoning, a brief codebase summary, next step, and specific questions if needed.
           If an unanswered owner decision is required, ask in the reply and stop.
-          $workflow_instructions
+          $instructions
 
           ${request:-Explain this discussion.}
           PROMPT
@@ -149,35 +173,16 @@ jobs:
           "$RUNNER_TEMP/opencode" run --standalone --archived --format json -- "$prompt" \
             < "$RUNNER_TEMP/opencode-context.json" > "$RUNNER_TEMP/opencode-events.jsonl"
 
-      - name: Verify the implementation PR
-        if: inputs.mode == 'implement'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          approval="$RUNNER_TEMP/opencode-approval.json"
-          branch=$(jq -er '.branch' "$approval")
-          if ! git show-ref --verify --quiet "refs/heads/$branch"; then
-            exit 0
-          fi
-
-          mise exec -- node .github/scripts/opencode-issue.mjs approval > "$RUNNER_TEMP/opencode-current.json"
-          if ! cmp -s "$approval" "$RUNNER_TEMP/opencode-current.json"; then
-            echo 'The scope changed during implementation. A new owner command is required.' >&2
-            exit 1
-          fi
-
-          gh pr view "$branch" --json baseRefName,isDraft,body > "$RUNNER_TEMP/opencode-pr.json"
-          if ! jq -e --slurpfile scope "$approval" --arg base "$DEFAULT_BRANCH" '
-            $scope[0] as $approval | .body as $body |
-              .isDraft and .baseRefName == $base and
-              all(
-                ([$approval.source, $approval.spec.url, $approval.command] + [$approval.tickets[].url])[];
-                . as $url | $body | contains($url)
-              )
-          ' "$RUNNER_TEMP/opencode-pr.json" > /dev/null; then
-            echo 'The implementation PR must be a draft against the default branch and include the approved scope links.' >&2
-            exit 1
+          if [[ "$MODE" == 'implement' ]] && git show-ref --verify --quiet "refs/heads/$branch"; then
+            if ! approved_scope | cmp -s "$approval" -; then
+              echo 'The scope changed during implementation. A new owner command is required.' >&2
+              exit 1
+            fi
+            gh pr view "$branch" --json baseRefName,isDraft,body |
+              jq -e --arg base "$DEFAULT_BRANCH" --arg links "$links"$'\n'"$approval_url" '
+                .body as $body | .isDraft and .baseRefName == $base and
+                all(($links | split("\n"))[]; . as $url | $body | contains($url))
+              ' > /dev/null
           fi
 
       - name: Prepare the reply output

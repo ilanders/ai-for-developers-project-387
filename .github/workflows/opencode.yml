@@ -29,31 +29,46 @@ jobs:
           (github.event.comment.body == '/oc' || startsWith(github.event.comment.body, '/oc ') ||
            github.event.comment.body == '/opencode' || startsWith(github.event.comment.body, '/opencode ')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 2
     permissions:
-      contents: read
-      issues: read
       pull-requests: read
     outputs:
       number: ${{ steps.discussion.outputs.number }}
       mode: ${{ steps.discussion.outputs.mode }}
-      skill: ${{ steps.discussion.outputs.skill }}
+      spec: ${{ steps.discussion.outputs.spec }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          persist-credentials: false
-
-      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
-        with:
-          version: 2026.12.3
-          install_args: node
-
       - name: Check the discussion and select the mode
         id: discussion
         env:
           GH_TOKEN: ${{ github.token }}
-        run: mise exec -- node .github/scripts/opencode-issue.mjs route >> "$GITHUB_OUTPUT"
+        run: |
+          number=$(jq -er '(.issue // .pull_request).number' "$GITHUB_EVENT_PATH")
+          is_pr=$(jq -r '(.pull_request // .issue.pull_request) != null' "$GITHUB_EVENT_PATH")
+          if jq -e '.issue.pull_request' "$GITHUB_EVENT_PATH" > /dev/null; then
+            head_repo=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.head.repo.full_name')
+            [[ "$head_repo" == "$GITHUB_REPOSITORY" ]] || exit 0
+          fi
+
+          request=$(jq -r '.comment.body | sub("^/(opencode|oc)( +|$)"; ""; "i")' "$GITHUB_EVENT_PATH")
+          read -r skill _ <<< "$request"
+          mode='read'
+          shopt -s nocasematch
+          case "${skill#@}" in
+            to-spec|to-tickets)
+              [[ "$is_pr" == false ]] || exit 0
+              mode=publish
+              ;;
+            implement-spec)
+              [[ "$is_pr" == false ]] || exit 0
+              if [[ ! "$request" =~ ^[[:blank:]]*@?implement-spec[[:blank:]]+#([1-9][0-9]*)[[:space:]]*$ ]]; then
+                echo 'Use /oc implement-spec #<spec> on the source issue.' >&2
+                exit 1
+              fi
+              printf 'spec=%s\n' "${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+              mode=implement
+              ;;
+          esac
+          printf 'number=%s\nmode=%s\n' "$number" "$mode" >> "$GITHUB_OUTPUT"
 
   prepare-auto-triage:
     if: github.event_name == 'issues' && github.event.action == 'opened'
@@ -125,7 +140,6 @@ jobs:
     uses: ./.github/workflows/opencode-agent.yml
     with:
       mode: publish
-      skill: ${{ needs.prepare.outputs.skill }}
     secrets:
       OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
 
@@ -139,6 +153,7 @@ jobs:
     uses: ./.github/workflows/opencode-agent.yml
     with:
       mode: implement
+      spec_number: ${{ needs.prepare.outputs.spec }}
     secrets:
       OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
 
