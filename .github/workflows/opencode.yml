@@ -31,11 +31,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
+      issues: read
       pull-requests: read
     outputs:
       number: ${{ steps.discussion.outputs.number }}
       mode: ${{ steps.discussion.outputs.mode }}
       spec: ${{ steps.discussion.outputs.spec }}
+      request_b64: ${{ steps.discussion.outputs.request_b64 }}
+      notice: ${{ steps.discussion.outputs.notice }}
     steps:
       - name: Check the discussion and select the mode
         id: discussion
@@ -50,25 +53,52 @@ jobs:
           fi
 
           request=$(jq -r '.comment.body | sub("^/(opencode|oc)( +|$)"; ""; "i")' "$GITHUB_EVENT_PATH")
+          request=${request#"${request%%[![:blank:]]*}"}
           read -r skill _ <<< "$request"
+          command=$(printf '%s' "${skill#@}" | tr '[:upper:]' '[:lower:]')
           mode='read'
-          shopt -s nocasematch
-          case "${skill#@}" in
+          printf 'number=%s\n' "$number" >> "$GITHUB_OUTPUT"
+          case "$command" in
             to-spec|to-tickets)
               [[ "$is_pr" == false ]] || exit 0
+              query=$(cat <<'GRAPHQL'
+          query($owner: String!, $repo: String!, $number: Int!) {
+            repository(owner: $owner, name: $repo) { issue(number: $number) {
+              parent { repository { nameWithOwner } parent { id } }
+            } }
+          }
+          GRAPHQL
+              )
+              location=$(gh api graphql -F "owner=${GITHUB_REPOSITORY%/*}" -F "repo=${GITHUB_REPOSITORY#*/}" \
+                -F "number=$number" -f "query=$query" | jq -r --arg repo "$GITHUB_REPOSITORY" '
+                  .data.repository.issue | if . == null then "" elif .parent == null then "source"
+                  elif .parent.repository.nameWithOwner == $repo and .parent.parent == null then "spec"
+                  else "" end
+                ')
+              case "$command:$location" in
+                to-spec:source|to-tickets:spec) ;;
+                *)
+                  printf 'notice=Use /oc to-spec on the source issue and /oc to-tickets on its child specification.\n' >> "$GITHUB_OUTPUT"
+                  exit 0
+                  ;;
+              esac
+              request="@$command${request#"$skill"}"
               mode=publish
               ;;
             implement-spec)
               [[ "$is_pr" == false ]] || exit 0
+              shopt -s nocasematch
               if [[ ! "$request" =~ ^[[:blank:]]*@?implement-spec[[:blank:]]+#([1-9][0-9]*)[[:space:]]*$ ]]; then
-                echo 'Use /oc implement-spec #<spec> on the source issue.' >&2
-                exit 1
+                printf 'notice=Use /oc implement-spec #<spec> on the source issue.\n' >> "$GITHUB_OUTPUT"
+                exit 0
               fi
               printf 'spec=%s\n' "${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+              request=''
               mode=implement
               ;;
           esac
-          printf 'number=%s\nmode=%s\n' "$number" "$mode" >> "$GITHUB_OUTPUT"
+          request_b64=$(printf '%s' "$request" | base64 --wrap=0)
+          printf 'mode=%s\nrequest_b64=%s\n' "$mode" "$request_b64" >> "$GITHUB_OUTPUT"
 
   prepare-auto-triage:
     if: github.event_name == 'issues' && github.event.action == 'opened'
@@ -127,6 +157,7 @@ jobs:
     uses: ./.github/workflows/opencode-agent.yml
     with:
       mode: read
+      request_b64: ${{ needs.prepare.outputs.request_b64 }}
     secrets:
       OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
 
@@ -140,6 +171,7 @@ jobs:
     uses: ./.github/workflows/opencode-agent.yml
     with:
       mode: publish
+      request_b64: ${{ needs.prepare.outputs.request_b64 }}
     secrets:
       OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
 
@@ -148,7 +180,7 @@ jobs:
     if: needs.prepare.outputs.mode == 'implement'
     permissions:
       contents: write
-      issues: write
+      issues: read
       pull-requests: write
     uses: ./.github/workflows/opencode-agent.yml
     with:
@@ -163,7 +195,8 @@ jobs:
       ${{ always() &&
           (needs.auto-triage.result == 'success' ||
            (needs.prepare.outputs.number != '' &&
-            (needs.read-only.result == 'success' ||
+            (needs.prepare.outputs.notice != '' ||
+             needs.read-only.result == 'success' ||
              needs.publish.result == 'success' ||
              needs.implement.result == 'success'))) }}
     runs-on: ubuntu-latest
@@ -177,9 +210,14 @@ jobs:
           AUTO_TRIAGE: ${{ needs.auto-triage.result == 'success' }}
           DISCUSSION_NUMBER: ${{ needs.prepare.outputs.number || github.event.issue.number }}
           REPLY_B64: ${{ needs.auto-triage.outputs.reply_b64 || needs.read-only.outputs.reply_b64 || needs.publish.outputs.reply_b64 || needs.implement.outputs.reply_b64 }}
+          NOTICE: ${{ needs.prepare.outputs.notice }}
         run: |
           set -euo pipefail
-          printf '%s' "$REPLY_B64" | base64 --decode > "$RUNNER_TEMP/opencode-reply.txt"
+          if [[ -n "$NOTICE" ]]; then
+            printf '%s\n' "$NOTICE" > "$RUNNER_TEMP/opencode-reply.txt"
+          else
+            printf '%s' "$REPLY_B64" | base64 --decode > "$RUNNER_TEMP/opencode-reply.txt"
+          fi
           if [[ "$AUTO_TRIAGE" == 'true' ]]; then
             printf '\n\n<!-- opencode:auto-triage -->\n' >> "$RUNNER_TEMP/opencode-reply.txt"
           fi

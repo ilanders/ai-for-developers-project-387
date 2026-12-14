@@ -15,8 +15,8 @@ Keep the issue links, dependency conventions, and publication labels in both env
 
 ## Publish a specification
 
-- The repository owner comments `/oc to-spec` on the source issue. That command authorizes
-  publication of its specification.
+- The repository owner comments `/oc to-spec` on the source issue at the root of the issue
+  hierarchy. That command authorizes publication of its specification.
 - Cover the primary, negative, and adjacent user scenarios and include the testing decisions.
   If a necessary behavior or testing decision is missing, ask in the discussion and wait for
   the owner to answer and repeat `/oc to-spec`.
@@ -27,9 +27,10 @@ Keep the issue links, dependency conventions, and publication labels in both env
 
 ## Publish the ticket plan
 
-- The repository owner comments `/oc to-tickets` on the spec issue. Read the specification and
-  its source issue. If there is a necessary unanswered decision, ask in the spec discussion
-  and wait for the owner to answer and repeat `/oc to-tickets`.
+- The repository owner comments `/oc to-tickets` on the published specification, a direct child
+  of the source issue in the same repository. Read the specification and its source issue.
+  If there is a necessary unanswered decision, ask in the spec discussion and wait for the
+  owner to answer and repeat `/oc to-tickets`.
 - Create each ticket as a child of the spec, in dependency order, with `ready-for-agent` applied
   during creation. Link the source issue and spec in every ticket body. Record blocking
   relationships with GitHub's native issue dependencies.
@@ -48,6 +49,7 @@ owner command starts the workflow.
   related issue links, and dependencies against the time of the command.
 - If the work needs a material scope change, update the spec or tickets and have the owner
   send a new `/oc implement-spec #<spec>` command on the source issue.
-- Implement the verified scope. Include the workflow-provided links to the source issue,
-  spec, agreed tickets, and owner command in the draft PR. The workflow rechecks the approved
-  scope and links before reporting the PR as complete. The PR closes the related issues on merge.
+- OpenCode hands off the finished, checked commits on a local branch. If it needs a decision,
+  it replies to the source issue with its question and leaves the work local.
+- The workflow rechecks the approved scope before pushing and creates a draft PR with closing
+  references for the source issue, spec, and agreed tickets, plus the owner command permalink.
