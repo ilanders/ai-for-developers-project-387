@@ -16,21 +16,31 @@ class ReviewEvidenceTests(unittest.TestCase):
         self.directory = pathlib.Path(self.temp.name)
         gh = self.directory / "gh"
         gh.write_text("""#!/usr/bin/env python3
-import os, sys
+import json, os, sys
 if sys.argv[1:3] == ["pr", "view"]:
-    print(os.environ["CURRENT_HEAD"])
+    if "--jq" in sys.argv:
+        print(os.environ["CURRENT_HEAD"])
+    else:
+        print(json.dumps({"number": 38, "body": os.environ.get("PR_BODY", ""),
+                          "headRefOid": os.environ["CURRENT_HEAD"]}))
 elif sys.argv[1:3] == ["pr", "checks"]:
     if os.environ.get("CHECKS_EMPTY"):
         sys.exit(1)
     print(os.environ["CHECKS"])
     sys.exit(8)
+elif sys.argv[1:3] == ["pr", "diff"]:
+    print("diff --git a/example b/example")
+elif sys.argv[1:3] == ["api", "--paginate"]:
+    print("[]")
+elif sys.argv[1:3] == ["issue", "view"]:
+    print(json.dumps({"number": int(sys.argv[3]), "body": "Issue body"}))
 else:
     sys.exit(1)
 """)
         gh.chmod(0o755)
         self.env = dict(os.environ, PATH=f"{self.directory}:{os.environ['PATH']}",
                         NUMBER="38", HEAD="abc123", CURRENT_HEAD="abc123",
-                        RUNNER_TEMP=str(self.directory))
+                        GITHUB_REPOSITORY="owner/repo", RUNNER_TEMP=str(self.directory))
 
     def snapshot(self, checks, **env):
         workflow = WORKFLOW.read_text()
@@ -73,6 +83,27 @@ else:
         evidence = json.loads((self.directory / "ci-evidence.json").read_text())
         self.assertEqual(evidence["error"], "CI evidence unavailable")
         self.assertEqual(evidence["checks"], [])
+
+    def collect_context(self, **env):
+        (self.directory / "ci-evidence.json").write_text('{"head":"abc123","checks":[]}')
+        workflow = WORKFLOW.read_text()
+        block = workflow.split("      - name: Collect review context\n", 1)[1]
+        script = textwrap.dedent(block.split("        run: |\n", 1)[1]
+                                 .split("\n      - name:", 1)[0])
+        return subprocess.run(["bash", "-e", "-o", "pipefail", "-c", script],
+                              env=dict(self.env, **env), capture_output=True, text=True)
+
+    def test_context_contains_diff_discussion_and_linked_issues(self):
+        result = self.collect_context(PR_BODY="Refs #30 and tickets #31–#33")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        context = self.directory / "review-context"
+        self.assertIn("diff --git", (context / "diff.txt").read_text())
+        self.assertEqual(json.loads((context / "comments.txt").read_text()), [])
+        issues = json.loads((context / "issues.txt").read_text())
+        self.assertEqual([issue["number"] for issue in issues], [30, 31, 32, 33])
+
+    def test_context_rejects_a_changed_head(self):
+        self.assertNotEqual(self.collect_context(CURRENT_HEAD="def456").returncode, 0)
 
 
 if __name__ == "__main__":
