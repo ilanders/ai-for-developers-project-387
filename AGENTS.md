@@ -36,10 +36,11 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI. See `doc
 
 ### Issue lifecycle
 
-Repository skills live in `.agents/skills` and use the tracked tracker and label
-documentation. For triage, specifications, tickets and implementation, follow
-`docs/agents/issue-lifecycle.md`. Its owner-comment checks apply to GitHub
-Actions. Direct invocations follow the user's instructions.
+Keep `.agents/skills/` identical to `main` during the OpenCode refactor.
+In GitHub Actions, read [the issue lifecycle](docs/agents/issue-lifecycle.md)
+before invoking a skill. Its runner, approval and publication rules take
+precedence over the skills' local instructions. For direct invocations,
+follow the user's instructions and the local skill workflow.
 
 ### Triage labels
 

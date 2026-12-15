@@ -10,27 +10,41 @@ Use `gh issue view <number>` for the issue and
 `gh api --paginate repos/<owner>/<repo>/issues/<number>/comments` for the
 full discussion. Check the comment author and permalink when using approval.
 
+## GitHub Actions
+
+Load the requested `.agents/skills/<name>/SKILL.md` from the checkout.
+Use the source discussion as the conversation for each new session. Follow
+parent and child links in both directions and read the related discussions.
+For interactive steps, post questions in the source issue and end the run.
+Resume only on a fresh owner command after the answers arrive.
+
+Use the workflow's default `GH_TOKEN` (`GITHUB_TOKEN`) for issues. Check
+existing children, including closed ones, and reuse matches. Pass
+`--label ready-for-agent` on creation and verify native links afterwards.
+If a link is missing, repair it or report the blocker before continuing.
+
 ## Triage and specification
 
 - Triage recommends a category, state and next step. Automatic triage posts
   a preliminary comment and leaves decisions to the owner.
-- On the owner's request, `to-spec` uses the source issue and discussion to
+- Before invoking `to-spec`, check for missing decisions. On the owner's
+  request, use the source issue and discussion to
   describe the main, negative and adjacent scenarios, boundaries and tests.
-  Ask specific questions on the issue when a decision is missing. Wait for
-  the owner's answer and a renewed request before publishing.
+  For API changes include the `main.tsp` edit, `mise exec -- npm run generate:contract`
+  and verification of both OpenAPI and web types.
 - Create the specification as a child of the source issue, link it back and
-  apply `ready-for-agent` at creation. Reuse an existing specification for
-  the same scope on a repeated request.
+  post its link in the source discussion.
 
 ## Ticket plan
 
 - On the owner's request to break down the agreed specification,
-  `to-tickets` reads the specification and source discussion. Ask for any
-  missing decision and wait for a renewed request before publishing.
+  `to-tickets` reads the specification and source discussion. Present the proposed
+  slices, acceptance criteria and blockers in the source issue. Wait for
+  owner approval of that breakdown before publishing tickets.
 - Create small, verifiable child tickets of the specification in dependency
-  order. Link each to the source issue and specification, set native GitHub
-  dependencies and apply `ready-for-agent` at creation. Reuse existing
-  tickets on repeated requests. Leave the parents open.
+  order. Link each to the source issue and specification and set native GitHub
+  dependencies. Post the linked ticket list in the source
+  issue for final approval. Leave the parents open.
 
 ## Approval and implementation
 
@@ -43,14 +57,14 @@ full discussion. Check the comment author and permalink when using approval.
   descriptions, links and dependencies. If the approval is missing or the
   scope materially changed, ask the owner in the source issue for approval
   of the current scope and wait for a new request.
-- Implement tickets in dependency order on one branch. Run focused tests,
+- In Actions, run `implement-spec` sequentially in the runner checkout on
+  one branch in dependency order. Skip local worktrees, delegated merges and early PR creation.
+  Treat completed changes on that branch as satisfying internal dependencies.
+  Respect external blockers. Run focused tests before and after each change,
   type checking, repository checks and internal review. Use Conventional
   Commits with ticket numbers. If a decision is missing, ask in the source
   issue and leave the work on the branch.
 - Recheck approval before publishing. Push the branch and open one draft PR
   with results, checks, closing references to the source issue,
   specification and tickets, and the approval comment permalink. Address
-  PR feedback on the same branch.
-
-Direct invocations follow the user's instructions and the skills' normal
-approval flow. The owner-comment checks above apply to Actions.
+  PR feedback on the same branch. Leave the PR in draft for human review.
