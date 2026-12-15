@@ -62,8 +62,11 @@ If a link is missing, repair it or report the blocker before continuing.
   Treat completed changes on that branch as satisfying internal dependencies.
   Respect external blockers. Run focused tests before and after each change,
   type checking, repository checks and internal review. Use Conventional
-  Commits with ticket numbers. If a decision is missing, ask in the source
-  issue and leave the work on the branch.
+  Commits with ticket numbers.
+- If a new decision blocks approved work, recheck approval before pushing
+  any completed, tested commits within scope. Link the pushed branch and
+  commit in the source issue with the question. On resumption verify the
+  approval and branch tip before continuing on that branch.
 - Recheck approval before publishing. Push the branch and open one draft PR
   with results, checks, closing references to the source issue,
   specification and tickets, and the approval comment permalink. Address
