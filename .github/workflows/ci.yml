@@ -67,8 +67,12 @@ jobs:
           if-no-files-found: warn
 
   checks:
-    # Push already checks branches in this repository. Forks need the PR event.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    # Release Please uses GITHUB_TOKEN, so its branch push may not start CI.
+    # Other repository branches are already checked on push.
+    if: >-
+      github.event_name == 'push' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      startsWith(github.head_ref, 'release-please--')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

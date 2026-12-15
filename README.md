@@ -76,15 +76,11 @@ docker run --rm -p 8080:8080 -e PORT=8080 ai-calendar
 
 ## OpenCode в GitHub Actions
 
-Команда OpenCode прекратила поддержку своего GitHub App и фирменного Action. Команда `opencode github install` относится к V1. В этом репозитории [воркфлоу OpenCode](.github/workflows/opencode.yml) напрямую запускает CLI 2.5.1 через `opencode run --standalone`. [Решение команды OpenCode](https://github.com/anomalyco/opencode/issues/57911) · [Документация CLI для CI](https://opencode.ai/docs/cli/commands/#ci).
+Четыре самостоятельных workflow запускают OpenCode CLI 2.5.1 через `opencode run --standalone`. Ручной вызов работает по новой команде владельца, например `/oc explain this issue`. Автотриаж разбирает новые обращения доверенных авторов, независимое ревью проверяет PR в `main`, а еженедельный аудит проверяет production-зависимости.
 
-Владелец репозитория запускает ручной workflow новым комментарием с `/oc` или `/opencode` в issue или PR, включая комментарий к строке diff. Комментарии в PR из fork и обычный текст пропускаются. OpenCode читает обсуждение через `gh`, задаёт вопросы и отвечает в обсуждении.
+События, примеры команд, модель, права, фильтры, тайм-ауты, результаты и диагностика описаны в [руководстве по OpenCode](docs/agents/opencode-operations.md). Перед запуском владелец сверяет [список настроек](docs/agents/opencode-operations.md#действия-владельца). Правила согласования и публикации находятся в [документации GitHub Issues](docs/agents/issue-lifecycle.md), порядок учёта запросов — в [описании бюджета](docs/agents/opencode-budget.md).
 
-[Автотриаж](.github/workflows/opencode-triage.yml) запускается для новых обращений владельца и пользователей из переменной Actions `AGENT_USERS` без меток пропуска. Переменная содержит JSON-массив логинов. Настройки CLI находятся в [конфигурации](.github/opencode.json). Для модели нужен секрет Actions `OPENCODE_API_KEY`. Для push и создания PR нужен `AGENT_GITHUB_TOKEN` с правами Contents и Pull requests на запись в этот репозиторий. Остальные операции используют `GITHUB_TOKEN`.
-
-[Правила публикации и согласования в GitHub Actions](docs/agents/issue-lifecycle.md).
-
-На одно обсуждение допускается один активный прогон. Тайм-аут задания составляет 20 минут. Подробности выполнения доступны в Actions.
+Проверки требований курса и места для будущих доказательств собраны в [чек-листе проекта 2](docs/agents/hexlet-checklist.md) для [#30](https://github.com/ilanders/ai-for-developers-project-387/issues/30).
 
 ## Установка
 
@@ -99,7 +95,9 @@ mise exec -- npm exec --workspace=@ai-calendar/web -- playwright install chromiu
 
 ## Использование
 
-После установки запустите приложение через `mise run dev` и откройте [http://localhost:5173](http://localhost:5173).
+После установки запустите приложение через `mise run dev` и откройте [http://localhost:5173](http://localhost:5173). API доступен на [http://127.0.0.1:3000](http://127.0.0.1:3000). Для отдельного запуска используйте `mise run dev:api` или `mise run dev:web`.
+
+Полная проверка выполняется командой `mise run check`. Отдельные задачи доступны через `mise run test`, `mise run lint`, `mise run typecheck` и `mise run build`. После сборки API можно запустить командой `mise run start:api`.
 
 Сгенерировать OpenAPI и SDK после изменения `main.tsp`:
 
