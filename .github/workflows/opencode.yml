@@ -73,7 +73,6 @@ jobs:
         id: admit
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.pull_request && github.event.issue.number || '' }}
         run: |
           python3 - <<'PY'
           import json
@@ -96,14 +95,23 @@ jobs:
               with open(os.environ["GITHUB_OUTPUT"], "a") as out:
                   print(f"reason={reason}", file=out)
 
-          if not os.environ["PR_NUMBER"]:
-              sys.exit(0)
-
           try:
+              with open(os.environ["GITHUB_EVENT_PATH"]) as event_file:
+                  event = json.load(event_file)
+              issue = event.get("issue")
+              pull = event.get("pull_request")
+              if pull:
+                  pr_number = pull["number"]
+              elif issue:
+                  pr_number = issue["number"] if "pull_request" in issue else None
+              else:
+                  raise ValueError("Missing issue or pull request")
+              if pr_number is None:
+                  sys.exit(0)
               repo = os.environ["GITHUB_REPOSITORY"]
               current = int(os.environ["GITHUB_RUN_ID"])
               attempt = int(os.environ["GITHUB_RUN_ATTEMPT"])
-              title = f"OpenCode #{os.environ['PR_NUMBER']}"
+              title = f"OpenCode #{pr_number}"
               runs = api(f"repos/{repo}/actions/workflows/opencode.yml/runs?per_page=100", "workflow_runs")
               if len({run["id"] for run in runs}) != len(runs):
                   raise ValueError("Duplicate workflow runs in paginated history")
@@ -119,11 +127,25 @@ jobs:
                           f"repos/{repo}/actions/runs/{run['id']}/attempts/{number}/jobs?per_page=100",
                           "jobs",
                       )
-                      used += sum(
-                          step["name"] == "Admit request" and step["conclusion"] == "success"
-                          for job in jobs for step in job["steps"]
-                      )
-              print(f"Admitted requests for PR #{os.environ['PR_NUMBER']}: {used}/3")
+                      for job in jobs:
+                          if job["name"] != "opencode" or job.get("conclusion") == "skipped":
+                              continue
+                          steps = job["steps"]
+                          admission = [step for step in steps if step["name"] == "Admit request"]
+                          if not admission:
+                              before_gate = any(
+                                  step["name"] == "Check the current run initiator"
+                                  and step["conclusion"] in ("failure", "cancelled")
+                                  for step in steps
+                              )
+                              if not before_gate:
+                                  raise ValueError("Missing admission step in Actions history")
+                          used += sum(step["conclusion"] == "success" for step in admission)
+                      if not jobs and not (
+                          number == run["run_attempt"] and run.get("status") in ("queued", "waiting", "pending")
+                      ):
+                          raise ValueError("Missing jobs in Actions history")
+              print(f"Admitted requests for PR #{pr_number}: {used}/3")
           except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
               print(f"Cannot determine the remaining budget from Actions history: {error}", file=sys.stderr)
               output("infra")
@@ -154,6 +176,7 @@ jobs:
           printf '%s  %s\n' '44fb9fb3de611c98ea42a1f5b5fc016952044f69afafd392b86f867b64291def' "$archive" |
             sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP"
+          [[ -x "$RUNNER_TEMP/opencode" ]]
 
       - name: Check OpenCode configuration
         id: config
@@ -200,14 +223,19 @@ jobs:
             'Owner command follows in full:' \
             "$COMMENT_BODY"
 
-          if timeout --kill-after=10s 12m "$RUNNER_TEMP/opencode" run --standalone --auto --archived \
-            --model opencode/deepseek-v4.1-flash -- "$prompt" < /dev/null; then
-            echo 'exit_code=0' >> "$GITHUB_OUTPUT"
+          errors="$RUNNER_TEMP/opencode-stderr"
+          if LC_ALL=C timeout --verbose --kill-after=10s 12m "$RUNNER_TEMP/opencode" run --standalone --auto --archived \
+            --model opencode/deepseek-v4.1-flash -- "$prompt" < /dev/null 2> "$errors"; then
+            code=0
           else
             code=$?
-            echo "exit_code=$code" >> "$GITHUB_OUTPUT"
-            exit "$code"
           fi
+          cat "$errors" >&2
+          if grep -q '^timeout: sending signal TERM to command ' "$errors"; then
+            echo 'timed_out=true' >> "$GITHUB_OUTPUT"
+          fi
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
 
       - name: Classify result
         id: result
@@ -215,11 +243,12 @@ jobs:
         env:
           ADMISSION_REASON: ${{ steps.admit.outputs.reason }}
           EXIT_CODE: ${{ steps.run.outputs.exit_code }}
+          TIMED_OUT: ${{ steps.run.outputs.timed_out }}
           RUN_OUTCOME: ${{ steps.run.outcome }}
         run: |
           if [[ -n "$ADMISSION_REASON" ]]; then
             reason=$ADMISSION_REASON
-          elif [[ "$EXIT_CODE" == 124 ]]; then
+          elif [[ "$TIMED_OUT" == true ]]; then
             reason="timeout"
           elif [[ "$RUN_OUTCOME" == failure && -n "$EXIT_CODE" ]]; then
             reason=agent_failed

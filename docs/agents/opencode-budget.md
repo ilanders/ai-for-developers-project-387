@@ -4,9 +4,8 @@ The `opencode.yml` workflow serializes runs for each issue or PR. For PRs,
 the admission step counts successful admission steps in the Actions history
 of that PR's workflow runs, including each run attempt. The step precedes
 setup and the CLI, so an admitted request consumes a slot even if it is
-cancelled or setup fails. A rerun passes through the same gate. Comments,
-automatic review, other PRs and ordinary issue discussions do not spend
-this budget. GitHub may replace a pending run in a concurrency group.
+cancelled or setup fails. A rerun passes through the same gate. Ordinary comments,
+automatic review, other PRs and issue discussions do not spend this budget. GitHub may replace a pending run in a concurrency group.
 
 The run title associates runs with a PR number. Runs from before the gate
 was introduced have no admission record and do not count. The gate stops

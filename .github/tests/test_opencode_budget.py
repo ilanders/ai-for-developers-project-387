@@ -37,9 +37,11 @@ else:
 """)
         gh.chmod(0o755)
         self.output = self.directory / "output"
+        self.event = self.directory / "event.json"
+        self.event.write_text(json.dumps({"issue": {"number": 12, "pull_request": {}}}))
         self.env = dict(os.environ, PATH=f"{self.directory}:{os.environ['PATH']}",
                         GITHUB_REPOSITORY="owner/repo", GITHUB_RUN_ID="99",
-                        GITHUB_RUN_ATTEMPT="1", PR_NUMBER="12",
+                        GITHUB_RUN_ATTEMPT="1", GITHUB_EVENT_PATH=str(self.event),
                         GITHUB_OUTPUT=str(self.output))
 
     def run_gate(self, fixture, **env):
@@ -54,7 +56,7 @@ else:
             "runs": [{"id": n + 1, "run_attempt": 1, "display_title": "OpenCode #12"}
                      for n in range(count)] +
                     [{"id": 99, "run_attempt": 1, "display_title": "OpenCode #12"}],
-            "jobs": {f"{n + 1}:1": [{"steps": [
+            "jobs": {f"{n + 1}:1": [{"name": "opencode", "steps": [
                 {"name": "Admit request", "conclusion": "success"},
                 {"name": "Run OpenCode", "conclusion": "cancelled" if n == 0 else "failure"}
             ]}] for n in range(count)}
@@ -77,8 +79,10 @@ else:
         fixture["jobs"]["1:2"] = fixture["jobs"]["1:1"]
         fixture["jobs"]["1:3"] = fixture["jobs"]["1:1"]
         self.assertNotEqual(self.run_gate(fixture).returncode, 0)
+        fixture = self.fixture(2)
         fixture["runs"][-1]["run_attempt"] = 2
         fixture["jobs"]["99:1"] = fixture["jobs"]["1:1"]
+        self.assertEqual(self.run_gate(fixture).returncode, 0)
         self.assertNotEqual(self.run_gate(fixture, GITHUB_RUN_ATTEMPT="2").returncode, 0)
 
     def test_unavailable_history_fails_closed(self):
@@ -90,14 +94,18 @@ else:
         lock = threading.Lock()
         ready = threading.Barrier(2)
         fixture = self.fixture(2)
-        calls = []
+        calls = self.directory / "cli-calls"
 
         def request(number):
             ready.wait()
             with lock:
                 result = self.run_gate(fixture)
                 if result.returncode == 0:
-                    calls.append(number)
+                    subprocess.run(
+                        ["python3", "-c", "import pathlib,sys; p=pathlib.Path(sys.argv[1]); "
+                         "p.open('a').write(sys.argv[2] + chr(10))", str(calls), str(number)],
+                        check=True,
+                    )
                     fixture["runs"].append(
                         {"id": 3, "run_attempt": 1, "display_title": "OpenCode #12"}
                     )
@@ -107,12 +115,54 @@ else:
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(request, [1, 2]))
         self.assertEqual(sorted(results), [0, 1])
-        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(calls.read_text().splitlines()), 1)
         self.assertIn("cancel-in-progress: false", WORKFLOW.read_text())
         self.assertIn("group: opencode-${{ github.event.issue.number || github.event.pull_request.number }}", WORKFLOW.read_text())
 
+    def test_both_comment_events_use_the_same_pr_budget(self):
+        for event in (
+            {"issue": {"number": 12, "pull_request": {"url": "https://example.test"}},
+             "comment": {"body": "/oc help"}},
+            {"pull_request": {"number": 12}, "comment": {"body": "/opencode help"}},
+        ):
+            with self.subTest(event=event):
+                self.event.write_text(json.dumps(event))
+                self.assertEqual(self.run_gate(self.fixture(2)).returncode, 0)
+                self.assertNotEqual(self.run_gate(self.fixture(3)).returncode, 0)
+
+    def test_missing_admission_metadata_fails_closed(self):
+        fixture = self.fixture(1)
+        fixture["jobs"]["1:1"][0]["steps"] = []
+        self.assertNotEqual(self.run_gate(fixture).returncode, 0)
+        self.assertIn("infra", self.output.read_text())
+
+    def test_result_classification(self):
+        workflow = WORKFLOW.read_text()
+        block = workflow.split("      - name: Classify result", 1)[1]
+        script = textwrap.dedent(block.split("        run: |\n", 1)[1]
+                                 .split("\n  report:", 1)[0])
+        for env, expected in (
+            ({"TIMED_OUT": "true", "EXIT_CODE": "137", "RUN_OUTCOME": "failure"}, "timeout"),
+            ({"EXIT_CODE": "1", "RUN_OUTCOME": "failure"}, "agent_failed"),
+            ({"RUN_OUTCOME": "skipped"}, "infra"),
+            ({"ADMISSION_REASON": "limit_exhausted"}, "limit_exhausted"),
+        ):
+            with self.subTest(env=env):
+                self.output.unlink(missing_ok=True)
+                subprocess.run(["bash", "-e", "-c", script], check=True,
+                               env=dict(self.env, ADMISSION_REASON="", EXIT_CODE="",
+                                        TIMED_OUT="", RUN_OUTCOME="") | env)
+                self.assertIn(f"reason={expected}", self.output.read_text())
+
     def test_issue_commands_do_not_require_pr_budget(self):
-        self.assertEqual(self.run_gate({"unavailable": True}, PR_NUMBER="").returncode, 0)
+        self.event.write_text(json.dumps({"issue": {"number": 12}}))
+        self.assertEqual(self.run_gate({"unavailable": True}).returncode, 0)
+
+    def test_missing_current_run_fails_closed(self):
+        fixture = self.fixture(1)
+        fixture["runs"].pop()
+        self.assertNotEqual(self.run_gate(fixture).returncode, 0)
+        self.assertIn("infra", self.output.read_text())
 
 
 if __name__ == "__main__":
