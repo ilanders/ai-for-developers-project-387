@@ -36,9 +36,10 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI. See `doc
 
 ### Issue lifecycle
 
-For issue triage, spec or ticket publication, approval, or implementation, follow
-`docs/agents/issue-lifecycle.md`. Its issue-comment approval gates apply only to runs executed
-through GitHub Actions, not to direct skill invocations outside GitHub Actions.
+Repository skills live in `.agents/skills` and use the tracked tracker and label
+documentation. For triage, specifications, tickets and implementation, follow
+`docs/agents/issue-lifecycle.md`. Its owner-comment checks apply to GitHub
+Actions. Direct invocations follow the user's instructions.
 
 ### Triage labels
 
