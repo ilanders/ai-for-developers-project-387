@@ -80,7 +80,7 @@ docker run --rm -p 8080:8080 -e PORT=8080 ai-calendar
 
 Владелец репозитория запускает ручной workflow новым комментарием с `/oc` или `/opencode` в issue или PR, включая комментарий к строке diff. Комментарии в PR из fork и обычный текст пропускаются. OpenCode читает обсуждение через `gh`, задаёт вопросы и отвечает в обсуждении.
 
-[Автотриаж](.github/workflows/opencode-triage.yml) запускается для новых обращений внешних авторов без меток пропуска. Настройки CLI находятся в [конфигурации](.github/opencode.json). Для модели нужен секрет Actions `OPENCODE_API_KEY`. Для push и создания PR нужен `AGENT_GITHUB_TOKEN` с правами Contents и Pull requests на запись в этот репозиторий. Остальные операции используют `GITHUB_TOKEN`.
+[Автотриаж](.github/workflows/opencode-triage.yml) запускается для новых обращений владельца и пользователей из переменной Actions `AGENT_USERS` без меток пропуска. Переменная содержит JSON-массив логинов. Настройки CLI находятся в [конфигурации](.github/opencode.json). Для модели нужен секрет Actions `OPENCODE_API_KEY`. Для push и создания PR нужен `AGENT_GITHUB_TOKEN` с правами Contents и Pull requests на запись в этот репозиторий. Остальные операции используют `GITHUB_TOKEN`.
 
 [Правила публикации и согласования в GitHub Actions](docs/agents/issue-lifecycle.md).
 
