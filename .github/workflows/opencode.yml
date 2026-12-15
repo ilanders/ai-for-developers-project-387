@@ -59,6 +59,12 @@ jobs:
       issues: write
       pull-requests: write
     steps:
+      - name: Check the current run initiator
+        env:
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
+        run: |
+          [[ "$GITHUB_TRIGGERING_ACTOR" == "$REPOSITORY_OWNER" ]]
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.repository.default_branch }}
@@ -91,7 +97,12 @@ jobs:
           COMMENT_BODY: ${{ github.event.comment.body }}
         run: |
           : "${OPENCODE_API_KEY:?Configure the OPENCODE_API_KEY Actions secret}"
-          : "${AGENT_GITHUB_TOKEN:?Configure the AGENT_GITHUB_TOKEN Actions secret}"
+          token_file="$RUNNER_TEMP/opencode-publish-token"
+          trap 'rm -f "$token_file"' EXIT
+          if [[ -n "${AGENT_GITHUB_TOKEN:-}" ]]; then
+            (umask 077; printf '%s' "$AGENT_GITHUB_TOKEN" > "$token_file")
+          fi
+          unset AGENT_GITHUB_TOKEN
           git config user.name 'opencode-agent'
           git config user.email 'opencode-agent@users.noreply.github.com'
           git config credential.https://github.com.helper '!gh auth git-credential'
@@ -104,7 +115,8 @@ jobs:
             "Before implementing code, present a plan and obtain the owner's confirmation." \
             "For a PR, check out its head with gh pr checkout $NUMBER and push changes to that same head." \
             "For other code changes, create a branch, commit using Conventional Commits, push it and open a draft PR." \
-            'Use GH_TOKEN for reading and issue operations. Use AGENT_GITHUB_TOKEN as GH_TOKEN only for git push and gh pr create.' \
+            "Use GH_TOKEN for reading and issue operations. Only for git push and gh pr create, set GH_TOKEN from $token_file." \
+            "If that file is absent, ask the owner to configure AGENT_GITHUB_TOKEN before publishing." \
             "Post your answer in the discussion using gh, in the language of the command." \
             'Owner command follows in full:' \
             "$COMMENT_BODY"
