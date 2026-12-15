@@ -18,10 +18,10 @@ For the first project's specification and implementation decisions, follow the l
 
 ## Automatic issue triage
 
-The workflow runs a read-only triage on newly opened issues from external contributors. Its machine-readable author and label filters are in [`.github/issue-tracker.json`](../../.github/issue-tracker.json):
+The [triage workflow](../../.github/workflows/opencode-triage.yml) posts preliminary comments on newly opened issues from external contributors. Its author and label filters skip the following cases:
 
 - Skip authors whose association is `OWNER`, `MEMBER`, or `COLLABORATOR`.
-- Skip issues carrying any label configured in `autoTriage.skipLabels`.
+- Skip issues carrying `needs-info`, `ready-for-agent`, `ready-for-human`, or `wontfix`.
 - Do not skip `needs-triage` or category labels; they do not mean the issue has already been handled.
 
 The issue lifecycle, approvals, and links between source issues, specs, and tickets are defined in [`issue-lifecycle.md`](issue-lifecycle.md).

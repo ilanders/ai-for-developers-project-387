@@ -2,8 +2,7 @@ ignores:
   - rule: dangerous-triggers
     file: .github/workflows/opencode.yml
     reason: >-
-      The issue-opened trigger runs read-only triage only for external authors and issues without
-      configured skip labels. Explicit comment commands are restricted to the repository
-      owner. The workflow checks out the default branch, skips fork PR comments before using the
-      model secret, and loads checked-in issue policy and mode-specific permission profiles.
+      Owner commands require a newly created comment and an owner-triggered run.
+      The authorization job checks the current PR head repository before the model
+      secret is available. The agent checks out the default branch.
     expires: '2027-03-12'
