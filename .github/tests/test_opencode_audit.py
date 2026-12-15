@@ -90,5 +90,50 @@ sys.exit(int(os.environ["AUDIT_EXIT"]))
         self.assertEqual(advisory["url"], "https://example.invalid/advisories/training-001")
 
 
+class AuditPublicationVerificationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.directory = pathlib.Path(self.temp.name)
+        gh = self.directory / "gh"
+        gh.write_text("""#!/usr/bin/env python3
+import os, sys
+assert sys.argv[1:] == ["api", "--paginate", "repos/owner/repo/issues?state=all&per_page=100"]
+print(os.environ["ISSUE_PAGES"])
+""")
+        gh.chmod(0o755)
+
+    def verify(self, pages, training=False):
+        workflow = WORKFLOW.read_text()
+        block = workflow.split("      - name: Verify published audit log\n", 1)[1]
+        script = textwrap.dedent(block.split("        run: |\n", 1)[1])
+        env = dict(os.environ, PATH=f"{self.directory}:{os.environ['PATH']}",
+                   GITHUB_REPOSITORY="owner/repo", RUN_URL="https://example.test/run/2",
+                   ARTIFACT_URL="https://example.test/artifact/2", TRAINING=str(training).lower(),
+                   ISSUE_PAGES="\n".join(json.dumps(page) for page in pages))
+        return subprocess.run(["bash", "-e", "-o", "pipefail", "-c", script], env=env,
+                              capture_output=True, text=True)
+
+    def test_repeated_finding_checks_existing_log_without_writing(self):
+        pages = [[{"title": "example package advisory", "body": "Existing finding"}],
+                 [{"title": "ai-calendar dependency audit log",
+                   "body": "https://example.test/run/1 https://example.test/artifact/1 "
+                           "https://example.test/run/2 https://example.test/artifact/2"}]]
+        self.assertEqual(self.verify(pages).returncode, 0)
+        self.assertEqual(self.verify(pages).returncode, 0)
+
+    def test_missing_or_stale_log_fails(self):
+        self.assertNotEqual(self.verify([[]]).returncode, 0)
+        self.assertNotEqual(self.verify([[{"title": "ai-calendar dependency audit log",
+                                           "body": "https://example.test/run/1"}]]).returncode, 0)
+
+    def test_training_requires_its_own_log(self):
+        body = "https://example.test/run/2 https://example.test/artifact/2"
+        self.assertNotEqual(self.verify([[{"title": "ai-calendar dependency audit log",
+                                           "body": body}]], training=True).returncode, 0)
+        self.assertEqual(self.verify([[{"title": "ai-calendar dependency audit log [training]",
+                                        "body": body}]], training=True).returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

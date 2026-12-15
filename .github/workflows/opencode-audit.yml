@@ -160,6 +160,8 @@ jobs:
             and explicitly state that the synthetic advisory is not a confirmed defect.
             Use gh issue list and gh issue view in $GITHUB_REPOSITORY to search open and closed
             issues by the substance of each finding, including package and advisory identifier.
+            Use --state all and a sufficient --limit with focused searches. Narrow searches
+            further if results reach the limit. Search the exact log title before creating it.
             For each new concrete finding, create a separate incoming issue with the application
             name, package, advisory identifier, problem, proposed action, run $RUN_URL
             and report $ARTIFACT_URL. Do not duplicate an existing finding.
@@ -174,3 +176,24 @@ jobs:
             Use only gh issue commands for publication. Quote arguments safely and summarize
             findings without copying raw report text. Do not change code, create branches or PRs.
             If publication fails, report the failure clearly." < /dev/null
+
+      - name: Verify published audit log
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ARTIFACT_URL: ${{ steps.artifact.outputs.artifact-url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TRAINING: ${{ github.event_name == 'workflow_dispatch' && inputs.training }}
+        run: |
+          : "${ARTIFACT_URL:?Missing artifact URL}" "${RUN_URL:?Missing run URL}"
+          title='ai-calendar dependency audit log'
+          if [[ "$TRAINING" == "true" ]]; then
+            title="$title [training]"
+          fi
+          gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" |
+            jq -s -e --arg title "$title" --arg run "$RUN_URL" --arg artifact "$ARTIFACT_URL" '
+              any(.[][]; .pull_request == null and .title == $title and
+                ((.body // "") | contains($run) and contains($artifact)))
+            ' > /dev/null || {
+              echo "The audit log does not contain the current run and report links." >&2
+              exit 1
+            }
