@@ -26,7 +26,8 @@
     "scan:staged-secrets": "betterleaks git . --pre-commit --staged --redact",
     "scan:secrets": "betterleaks git . --redact",
     "scan:vulnerabilities": "osv-scanner scan source -r .",
-    "test": "npm run test --workspaces",
+    "test": "npm run test:opencode && npm run test --workspaces",
+    "test:opencode": "python3 -B -m unittest discover -s .github/tests",
     "test:e2e": "npm run test:e2e --workspace=@ai-calendar/web",
     "typecheck": "npm run typecheck --workspaces"
   },

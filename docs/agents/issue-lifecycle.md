@@ -71,3 +71,6 @@ If a link is missing, repair it or report the blocker before continuing.
   with results, checks, closing references to the source issue,
   specification and tickets, and the approval comment permalink. Address
   PR feedback on the same branch. Leave the PR in draft for human review.
+
+Manual OpenCode request limits and token requirements are documented in
+[opencode-budget.md](opencode-budget.md).

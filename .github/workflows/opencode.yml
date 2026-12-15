@@ -1,4 +1,5 @@
 name: OpenCode
+run-name: 'OpenCode #${{ github.event.issue.number || github.event.pull_request.number }}'
 
 on:
   issue_comment:
@@ -58,12 +59,81 @@ jobs:
       contents: read
       issues: write
       pull-requests: write
+      actions: read
+    outputs:
+      reason: ${{ steps.result.outputs.reason }}
     steps:
       - name: Check the current run initiator
         env:
           REPOSITORY_OWNER: ${{ github.repository_owner }}
         run: |
           [[ "$GITHUB_TRIGGERING_ACTOR" == "$REPOSITORY_OWNER" ]]
+
+      - name: Admit request
+        id: admit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.pull_request && github.event.issue.number || '' }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+
+          def api(path, collection):
+              result = subprocess.run(
+                  ["gh", "api", "--paginate", "--slurp", path],
+                  check=True, capture_output=True, text=True, timeout=60,
+              )
+              pages = json.loads(result.stdout)
+              items = [item for page in pages for item in page[collection]]
+              if not pages or len(items) != pages[0]["total_count"]:
+                  raise ValueError("Incomplete Actions history")
+              return items
+
+          def output(reason):
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  print(f"reason={reason}", file=out)
+
+          if not os.environ["PR_NUMBER"]:
+              sys.exit(0)
+
+          try:
+              repo = os.environ["GITHUB_REPOSITORY"]
+              current = int(os.environ["GITHUB_RUN_ID"])
+              attempt = int(os.environ["GITHUB_RUN_ATTEMPT"])
+              title = f"OpenCode #{os.environ['PR_NUMBER']}"
+              runs = api(f"repos/{repo}/actions/workflows/opencode.yml/runs?per_page=100", "workflow_runs")
+              if len({run["id"] for run in runs}) != len(runs):
+                  raise ValueError("Duplicate workflow runs in paginated history")
+              if not any(run["id"] == current and run["display_title"] == title for run in runs):
+                  raise ValueError("Current workflow run is missing from history")
+              used = 0
+              for run in runs:
+                  if run["display_title"] != title:
+                      continue
+                  last = attempt - 1 if run["id"] == current else run["run_attempt"]
+                  for number in range(1, last + 1):
+                      jobs = api(
+                          f"repos/{repo}/actions/runs/{run['id']}/attempts/{number}/jobs?per_page=100",
+                          "jobs",
+                      )
+                      used += sum(
+                          step["name"] == "Admit request" and step["conclusion"] == "success"
+                          for job in jobs for step in job["steps"]
+                      )
+              print(f"Admitted requests for PR #{os.environ['PR_NUMBER']}: {used}/3")
+          except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+              print(f"Cannot determine the remaining budget from Actions history: {error}", file=sys.stderr)
+              output("infra")
+              sys.exit(1)
+
+          if used >= 3:
+              print("The PR request limit is exhausted.", file=sys.stderr)
+              output("limit_exhausted")
+              sys.exit(1)
+          PY
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -85,7 +155,15 @@ jobs:
             sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP"
 
+      - name: Check OpenCode configuration
+        id: config
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+        run: |
+          : "${OPENCODE_API_KEY:?Configure the OPENCODE_API_KEY Actions secret}"
+
       - name: Run OpenCode
+        id: run
         env:
           GH_TOKEN: ${{ github.token }}
           AGENT_GITHUB_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
@@ -122,5 +200,54 @@ jobs:
             'Owner command follows in full:' \
             "$COMMENT_BODY"
 
-          "$RUNNER_TEMP/opencode" run --standalone --auto --archived \
-            --model opencode/deepseek-v4.1-flash -- "$prompt" < /dev/null
+          if timeout --kill-after=10s 12m "$RUNNER_TEMP/opencode" run --standalone --auto --archived \
+            --model opencode/deepseek-v4.1-flash -- "$prompt" < /dev/null; then
+            echo 'exit_code=0' >> "$GITHUB_OUTPUT"
+          else
+            code=$?
+            echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+            exit "$code"
+          fi
+
+      - name: Classify result
+        id: result
+        if: always()
+        env:
+          ADMISSION_REASON: ${{ steps.admit.outputs.reason }}
+          EXIT_CODE: ${{ steps.run.outputs.exit_code }}
+          RUN_OUTCOME: ${{ steps.run.outcome }}
+        run: |
+          if [[ -n "$ADMISSION_REASON" ]]; then
+            reason=$ADMISSION_REASON
+          elif [[ "$EXIT_CODE" == 124 ]]; then
+            reason="timeout"
+          elif [[ "$RUN_OUTCOME" == failure && -n "$EXIT_CODE" ]]; then
+            reason=agent_failed
+          elif [[ "$RUN_OUTCOME" == success ]]; then
+            exit 0
+          else
+            reason=infra
+          fi
+          echo "reason=$reason" >> "$GITHUB_OUTPUT"
+
+  report:
+    needs: [authorize, opencode]
+    if: >-
+      ${{ always() && needs.authorize.outputs.allowed == 'true' &&
+      needs.opencode.result != 'success' &&
+      (github.event.pull_request.number || github.event.issue.pull_request && github.event.issue.number) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Publish human intervention status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          REASON: ${{ needs.opencode.outputs.reason || 'infra' }}
+          LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '.head.sha')
+          gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body "Нужен человек. Причина: \`$REASON\`. Последний SHA: \`$head\`. [Логи]($LOG_URL). Если причина неясна, проверьте логи."
