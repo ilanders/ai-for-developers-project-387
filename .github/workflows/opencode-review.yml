@@ -2,6 +2,7 @@ name: OpenCode review
 
 on:
   pull_request:
+    branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
 
 permissions: {}
@@ -43,7 +44,7 @@ jobs:
           fi
           number=$(jq -er '.pull_request.number' "$GITHUB_EVENT_PATH")
           head=$(jq -er '.pull_request.head.sha' "$GITHUB_EVENT_PATH")
-          current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.head.sha')
+          current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq 'select(.base.ref == "main") | .head.sha')
           [[ "$current" == "$head" ]] || exit 0
           echo 'allowed=true' >> "$GITHUB_OUTPUT"
 
