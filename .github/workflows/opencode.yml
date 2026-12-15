@@ -95,6 +95,15 @@ jobs:
               with open(os.environ["GITHUB_OUTPUT"], "a") as out:
                   print(f"reason={reason}", file=out)
 
+          def cancelled_attempt(repo, run_id, number):
+              result = subprocess.run(
+                  ["gh", "api", f"repos/{repo}/actions/runs/{run_id}/attempts/{number}"],
+                  check=True, capture_output=True, text=True, timeout=60,
+              )
+              attempt = json.loads(result.stdout)
+              return (attempt["id"] == run_id and attempt["run_attempt"] == number
+                      and attempt["status"] == "completed" and attempt["conclusion"] == "cancelled")
+
           try:
               with open(os.environ["GITHUB_EVENT_PATH"]) as event_file:
                   event = json.load(event_file)
@@ -133,6 +142,11 @@ jobs:
                           steps = job["steps"]
                           admission = [step for step in steps if step["name"] == "Admit request"]
                           if not admission:
+                              if job.get("conclusion") == "cancelled" and all(
+                                  step["name"] in ("Set up job", "Check the current run initiator", "Complete job")
+                                  for step in steps
+                              ):
+                                  continue
                               before_gate = any(
                                   step["name"] == "Check the current run initiator"
                                   and step["conclusion"] in ("failure", "cancelled")
@@ -144,7 +158,8 @@ jobs:
                       if not jobs and not (
                           number == run["run_attempt"] and run.get("status") in ("queued", "waiting", "pending")
                       ):
-                          raise ValueError("Missing jobs in Actions history")
+                          if not cancelled_attempt(repo, run["id"], number):
+                              raise ValueError("Missing jobs in Actions history")
               print(f"Admitted requests for PR #{pr_number}: {used}/3")
           except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
               print(f"Cannot determine the remaining budget from Actions history: {error}", file=sys.stderr)

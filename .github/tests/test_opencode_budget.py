@@ -27,7 +27,10 @@ fixture = json.loads(os.environ["FIXTURE"])
 endpoint = sys.argv[-1]
 if fixture.get("unavailable"):
     sys.exit(1)
-if "/attempts/" in endpoint:
+if "/attempts/" in endpoint and "/jobs" not in endpoint:
+    key = endpoint.split("/runs/")[1].split("/attempts/")[0] + ":" + endpoint.split("/attempts/")[1]
+    print(json.dumps(fixture.get("attempts", {}).get(key, {})))
+elif "/attempts/" in endpoint:
     key = endpoint.split("/runs/")[1].split("/attempts/")[0] + ":" + endpoint.split("/attempts/")[1].split("/")[0]
     jobs = fixture.get("jobs", {}).get(key, [])
     print(json.dumps([{"total_count": len(jobs), "jobs": jobs}]))
@@ -133,6 +136,29 @@ else:
     def test_missing_admission_metadata_fails_closed(self):
         fixture = self.fixture(1)
         fixture["jobs"]["1:1"][0]["steps"] = []
+        self.assertNotEqual(self.run_gate(fixture).returncode, 0)
+        self.assertIn("infra", self.output.read_text())
+
+    def test_cancelled_before_admission_does_not_spend_or_block_budget(self):
+        fixture = self.fixture(1)
+        fixture["jobs"]["1:1"] = []
+        fixture["attempts"] = {"1:1": {"id": 1, "run_attempt": 1,
+                                       "status": "completed", "conclusion": "cancelled"}}
+        self.assertEqual(self.run_gate(fixture).returncode, 0)
+        fixture["jobs"]["1:1"] = [{"name": "opencode", "conclusion": "cancelled",
+                                   "steps": [{"name": "Set up job", "conclusion": "success"}]}]
+        self.assertEqual(self.run_gate(fixture).returncode, 0)
+
+    def test_missing_jobs_without_confirmed_cancellation_fails_closed(self):
+        fixture = self.fixture(1)
+        fixture["jobs"]["1:1"] = []
+        self.assertNotEqual(self.run_gate(fixture).returncode, 0)
+        self.assertIn("infra", self.output.read_text())
+
+    def test_cancelled_job_with_later_steps_but_no_admission_fails_closed(self):
+        fixture = self.fixture(1)
+        fixture["jobs"]["1:1"] = [{"name": "opencode", "conclusion": "cancelled",
+                                   "steps": [{"name": "Run OpenCode", "conclusion": "cancelled"}]}]
         self.assertNotEqual(self.run_gate(fixture).returncode, 0)
         self.assertIn("infra", self.output.read_text())
 
