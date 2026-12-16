@@ -45,3 +45,55 @@ test('Owner creates a meeting type, Guest books it, and Owner sees the booking',
   await expect(page.getByText(meetingTypeName).last()).toBeVisible()
   await expect(page.getByText(`${guestName}, ${guestEmail}`)).toBeVisible()
 })
+
+test('A stale selection cannot overlap a booking of another meeting type', async ({
+  page,
+  context,
+}) => {
+  const suffix = Date.now()
+  const longType = `Длинная встреча ${suffix}`
+  const shortType = `Короткая встреча ${suffix}`
+
+  await page.goto('/owner')
+  for (const [name, duration] of [
+    [longType, '30'],
+    [shortType, '15'],
+  ]) {
+    await page.getByRole('textbox', { name: 'Название' }).fill(name!)
+    await page.getByRole('combobox', { name: 'Длительность, минут' }).selectOption(duration!)
+    await page.getByRole('button', { name: 'Создать Тип встречи' }).click()
+    await expect(page.getByText(name!, { exact: true })).toBeVisible()
+  }
+
+  const otherGuest = await context.newPage()
+  let dateLabel = ''
+  for (const [guestPage, meetingType] of [
+    [page, longType],
+    [otherGuest, shortType],
+  ] as const) {
+    await guestPage.goto('/booking')
+    await guestPage.getByRole('button', { name: new RegExp(meetingType) }).click()
+    const dates = guestPage.getByRole('region', { name: 'Выберите дату' })
+    if (!dateLabel) {
+      const date = dates.getByRole('button').nth(1)
+      dateLabel = (await date.innerText()).split('\n').at(-1)!.trim()
+    }
+    await dates.getByRole('button').filter({ hasText: dateLabel }).click()
+    await guestPage.getByRole('button', { name: '09:00', exact: true }).click()
+    await guestPage.getByRole('textbox', { name: 'Имя' }).fill('Гость')
+    await guestPage.getByRole('textbox', { name: 'Email' }).fill('guest@example.com')
+  }
+
+  await page.getByRole('button', { name: 'Подтвердить запись' }).click()
+  await expect(page.getByRole('heading', { name: 'Запись подтверждена' })).toBeVisible()
+  await otherGuest.getByRole('button', { name: 'Подтвердить запись' }).click()
+  await expect(otherGuest.getByRole('alert')).toContainText('время')
+  await otherGuest
+    .getByRole('region', { name: 'Выберите дату' })
+    .getByRole('button')
+    .filter({ hasText: dateLabel })
+    .click()
+  await expect(otherGuest.getByRole('button', { name: '09:00', exact: true })).toHaveCount(0)
+  await expect(otherGuest.getByRole('button', { name: '09:30', exact: true })).toBeVisible()
+  await otherGuest.close()
+})

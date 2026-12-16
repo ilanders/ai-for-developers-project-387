@@ -76,23 +76,9 @@ docker run --rm -p 8080:8080 -e PORT=8080 ai-calendar
 
 ## OpenCode в GitHub Actions
 
-Команда OpenCode прекратила поддержку своего GitHub App и фирменного Action. Команда `opencode github install` относится к V1. В этом репозитории [воркфлоу OpenCode](.github/workflows/opencode.yml) напрямую запускает CLI 2.5.1 через `opencode run --standalone`. [Решение команды OpenCode](https://github.com/anomalyco/opencode/issues/57911) · [Документация CLI для CI](https://opencode.ai/docs/cli/commands/#ci).
+Четыре самостоятельных workflow запускают OpenCode CLI 2.5.1 через `opencode run --standalone`. Ручной вызов работает по новой команде владельца, например `/oc explain this issue`. Автотриаж разбирает новые обращения доверенных авторов, независимое ревью проверяет PR в `main`, а еженедельный аудит проверяет production-зависимости.
 
-Владелец репозитория запускает ручной workflow новым комментарием с `/oc` или `/opencode`.
-
-- `/oc to-spec` в исходном issue публикует дочернюю спецификацию. Если для неё нужно решение владельца, OpenCode задаёт вопрос в комментарии. Ответьте и повторите команду.
-- `/oc to-tickets` в issue спецификации публикует дочерние тикеты со ссылками на обращение и спецификацию. Зависимости отображаются в GitHub. Если требуется уточнение, ответьте в обсуждении и повторите команду.
-- `/oc implement-spec #<spec>` в исходном issue фиксирует согласие владельца с указанной спецификацией и её тикетами и запускает реализацию. Workflow повторно проверяет объём перед пушем и открывает draft PR со ссылками на обращение, спецификацию, тикеты и комментарий владельца. При существенном изменении объёма внесите правки в задачи и отправьте команду заново.
-
-Обычный комментарий вроде «ок» не запускает OpenCode. Ручные команды для чтения, например `/oc explain this issue`, доступны в issues и PR из этого репозитория. Автотриаж новых issues запускается без команды для внешних авторов, если у issue нет метки пропуска. Повторный запуск автотриажа обновляет его комментарий.
-
-Код, настройки трекера, навыки из `.agents/skills/` и команды проверок берутся из основной ветки. Автотриаж выполняется с read-only токеном, а отдельный job публикует комментарий. Публикация спецификаций и тикетов использует `issues: write`. Профили доступа заданы в [.github/opencode.json](.github/opencode.json), [.github/opencode-issues.json](.github/opencode-issues.json) и [.github/opencode-readonly.json](.github/opencode-readonly.json). Метки пропуска автотриажа заданы в [.github/issue-tracker.json](.github/issue-tracker.json). Ключ модели хранится в секрете Actions `OPENCODE_API_KEY`.
-
-[Правила публикации и согласования в GitHub Actions](docs/agents/issue-lifecycle.md).
-
-Ответ публикует `github-actions[bot]` в общем обсуждении issue или PR. Подробности выполнения доступны в Actions.
-
-На одно обсуждение допускается один активный прогон; тайм-аут агентского задания — 20 минут. Подробности выполнения доступны в Actions.
+События, примеры команд, модель, права, фильтры, тайм-ауты, результаты и диагностика описаны в [руководстве по OpenCode](docs/agents/opencode-operations.md). Перед запуском владелец сверяет [список настроек](docs/agents/opencode-operations.md#действия-владельца). Правила согласования и публикации находятся в [документации GitHub Issues](docs/agents/issue-lifecycle.md), порядок учёта запросов — в [описании бюджета](docs/agents/opencode-budget.md).
 
 ## Установка
 
@@ -107,7 +93,9 @@ mise exec -- npm exec --workspace=@ai-calendar/web -- playwright install chromiu
 
 ## Использование
 
-После установки запустите приложение через `mise run dev` и откройте [http://localhost:5173](http://localhost:5173).
+После установки запустите приложение через `mise run dev` и откройте [http://localhost:5173](http://localhost:5173). API доступен на [http://127.0.0.1:3000](http://127.0.0.1:3000). Для отдельного запуска используйте `mise run dev:api` или `mise run dev:web`.
+
+Полная проверка выполняется командой `mise run check`. Отдельные задачи доступны через `mise run test`, `mise run lint`, `mise run typecheck` и `mise run build`. После сборки API можно запустить командой `mise run start:api`.
 
 Сгенерировать OpenAPI и SDK после изменения `main.tsp`:
 

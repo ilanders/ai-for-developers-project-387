@@ -36,9 +36,11 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI. See `doc
 
 ### Issue lifecycle
 
-For issue triage, spec or ticket publication, approval, or implementation, follow
-`docs/agents/issue-lifecycle.md`. Its issue-comment approval gates apply only to runs executed
-through GitHub Actions, not to direct skill invocations outside GitHub Actions.
+Keep `.agents/skills/` identical to `main` during the OpenCode refactor.
+In GitHub Actions, read [the issue lifecycle](docs/agents/issue-lifecycle.md)
+before invoking a skill. Its runner, approval and publication rules take
+precedence over the skills' local instructions. For direct invocations,
+follow the user's instructions and the local skill workflow.
 
 ### Triage labels
 

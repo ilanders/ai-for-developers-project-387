@@ -18,11 +18,9 @@ For the first project's specification and implementation decisions, follow the l
 
 ## Automatic issue triage
 
-The workflow runs a read-only triage on newly opened issues from external contributors. Its machine-readable author and label filters are in [`.github/issue-tracker.json`](../../.github/issue-tracker.json):
+The [triage workflow](../../.github/workflows/opencode-triage.yml) posts preliminary comments on newly opened issues from the repository owner and trusted users listed in the `AGENT_USERS` repository variable. Set it to a JSON array of GitHub logins, such as `["alice","bob"]`. The owner is always included.
 
-- Skip authors whose association is `OWNER`, `MEMBER`, or `COLLABORATOR`.
-- Skip issues carrying any label configured in `autoTriage.skipLabels`.
-- Do not skip `needs-triage` or category labels; they do not mean the issue has already been handled.
+The workflow skips bots and issues carrying `needs-info`, `ready-for-agent`, `ready-for-human`, or `wontfix` at creation. It accepts `needs-triage` and category labels. A previous OpenCode triage comment prevents a repeated run from posting again. Issues created with `GITHUB_TOKEN` normally do not trigger another workflow run.
 
 The issue lifecycle, approvals, and links between source issues, specs, and tickets are defined in [`issue-lifecycle.md`](issue-lifecycle.md).
 
