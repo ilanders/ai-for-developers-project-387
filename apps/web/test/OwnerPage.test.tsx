@@ -81,9 +81,10 @@ describe('Owner meeting type creation', () => {
       })
     })
     expect(await screen.findByRole('heading', { name: 'Типы встреч' })).toBeTruthy()
-    expect(await screen.findByText('Консультация')).toBeTruthy()
-    expect(screen.getByText('45 минут')).toBeTruthy()
-    expect(screen.getByText('Обсуждение задачи')).toBeTruthy()
+    const meetingTypesList = await screen.findByRole('list', { name: 'Типы встреч' })
+    expect(within(meetingTypesList).getByText('Консультация')).toBeTruthy()
+    expect(within(meetingTypesList).getByText('45 минут')).toBeTruthy()
+    expect(within(meetingTypesList).getByText('Обсуждение задачи')).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -198,13 +199,14 @@ describe('Owner meeting type creation', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Создать тип встречи' }))
 
-    expect(await screen.findByText('Консультация')).toBeTruthy()
+    const meetingTypesList = await screen.findByRole('list', { name: 'Типы встреч' })
+    expect(within(meetingTypesList).getByText('Консультация')).toBeTruthy()
     listRequest.reject(new Error('List request failed'))
 
     expect(
       await screen.findByRole('alert', { name: 'Не удалось загрузить Типы встреч' }),
     ).toBeTruthy()
-    expect(screen.getByText('Консультация')).toBeTruthy()
+    expect(within(meetingTypesList).getByText('Консультация')).toBeTruthy()
   })
 
   it('shows server validation next to the field and retains entered values', async () => {
@@ -288,6 +290,120 @@ describe('Owner upcoming bookings', () => {
     expect(screen.getByText('45 минут')).toBeTruthy()
     expect(screen.getByText('Начало: 11 декабря 2026 г. в 12:00')).toBeTruthy()
     expect(screen.getByText('Окончание: 11 декабря 2026 г. в 12:45')).toBeTruthy()
+    expect(screen.getByText('Анна, anna@example.com')).toBeTruthy()
+  })
+
+  it('shows all upcoming bookings on open and filters by meeting type preserving server order', async () => {
+    listMeetingTypes.mockResolvedValue({
+      data: [
+        {
+          id: '550e8400-e29b-41d4-a716-446655440000',
+          name: 'Консультация',
+          durationMinutes: 45,
+        },
+        {
+          id: '650e8400-e29b-41d4-a716-446655440001',
+          name: 'Знакомство',
+          durationMinutes: 30,
+        },
+        {
+          id: '750e8400-e29b-41d4-a716-446655440002',
+          name: 'Онлайн-консультация',
+          durationMinutes: 60,
+        },
+      ],
+      status: 200,
+      headers: new Headers(),
+    })
+    listBookings.mockResolvedValue({
+      data: [
+        {
+          id: '850e8400-e29b-41d4-a716-446655440000',
+          meetingTypeId: '550e8400-e29b-41d4-a716-446655440000',
+          meetingTypeName: 'Консультация',
+          durationMinutes: 45,
+          startsAt: '2026-12-11T12:00:00+03:00',
+          endsAt: '2026-12-11T12:45:00+03:00',
+          guestName: 'Анна',
+          guestEmail: 'anna@example.com',
+        },
+        {
+          id: '850e8400-e29b-41d4-a716-446655440001',
+          meetingTypeId: '650e8400-e29b-41d4-a716-446655440001',
+          meetingTypeName: 'Знакомство',
+          durationMinutes: 30,
+          startsAt: '2026-12-12T10:00:00+03:00',
+          endsAt: '2026-12-12T10:30:00+03:00',
+          guestName: 'Борис',
+          guestEmail: 'boris@example.com',
+        },
+        {
+          id: '850e8400-e29b-41d4-a716-446655440002',
+          meetingTypeId: '550e8400-e29b-41d4-a716-446655440000',
+          meetingTypeName: 'Консультация',
+          durationMinutes: 45,
+          startsAt: '2026-12-13T15:00:00+03:00',
+          endsAt: '2026-12-13T15:45:00+03:00',
+          guestName: 'Вера',
+          guestEmail: 'vera@example.com',
+        },
+      ],
+      status: 200,
+      headers: new Headers(),
+    })
+
+    renderOwnerPage()
+
+    const filter = await screen.findByRole('combobox', { name: 'Тип встречи' })
+    expect(filter).toHaveProperty('value', 'all')
+    expect(
+      within(filter)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Все типы', 'Консультация', 'Знакомство', 'Онлайн-консультация'])
+
+    const anna = await screen.findByText('Анна, anna@example.com')
+    const boris = screen.getByText('Борис, boris@example.com')
+    const vera = screen.getByText('Вера, vera@example.com')
+    expect(anna.compareDocumentPosition(boris) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(boris.compareDocumentPosition(vera) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    fireEvent.change(filter, { target: { value: '550e8400-e29b-41d4-a716-446655440000' } })
+
+    const filteredAnna = screen.getByText('Анна, anna@example.com')
+    const filteredVera = screen.getByText('Вера, vera@example.com')
+    expect(screen.queryByText('Борис, boris@example.com')).toBeNull()
+    expect(
+      filteredAnna.compareDocumentPosition(filteredVera) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('adds no filter options when there are no meeting types', async () => {
+    listBookings.mockResolvedValue({
+      data: [
+        {
+          id: '850e8400-e29b-41d4-a716-446655440000',
+          meetingTypeId: '550e8400-e29b-41d4-a716-446655440000',
+          meetingTypeName: 'Консультация',
+          durationMinutes: 45,
+          startsAt: '2026-12-11T12:00:00+03:00',
+          endsAt: '2026-12-11T12:45:00+03:00',
+          guestName: 'Анна',
+          guestEmail: 'anna@example.com',
+        },
+      ],
+      status: 200,
+      headers: new Headers(),
+    })
+
+    renderOwnerPage()
+
+    const filter = await screen.findByRole('combobox', { name: 'Тип встречи' })
+    expect(
+      within(filter)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Все типы'])
     expect(screen.getByText('Анна, anna@example.com')).toBeTruthy()
   })
 
