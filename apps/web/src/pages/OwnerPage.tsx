@@ -315,6 +315,15 @@ function OwnerPage() {
               <Text role="status">Предстоящих записей пока нет.</Text>
             )}
 
+            {bookingsState === 'loaded' && bookings.length > 0 && visibleBookings.length === 0 && (
+              <Stack gap="sm" align="flex-start">
+                <Text role="status">Предстоящих записей выбранного типа встречи пока нет.</Text>
+                <Button onClick={() => setSelectedMeetingTypeId(allMeetingTypesValue)}>
+                  Показать все записи
+                </Button>
+              </Stack>
+            )}
+
             {bookingsState === 'loaded' &&
               visibleBookings.map((booking) => (
                 <Paper key={booking.id} withBorder p="md" radius="md">

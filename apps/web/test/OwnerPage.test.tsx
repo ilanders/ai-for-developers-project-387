@@ -407,6 +407,73 @@ describe('Owner upcoming bookings', () => {
     expect(screen.getByText('Анна, anna@example.com')).toBeTruthy()
   })
 
+  it('shows a dedicated empty state for a filtered type and returns to all bookings', async () => {
+    listMeetingTypes.mockResolvedValue({
+      data: [
+        {
+          id: '550e8400-e29b-41d4-a716-446655440000',
+          name: 'Консультация',
+          durationMinutes: 45,
+        },
+        {
+          id: '650e8400-e29b-41d4-a716-446655440001',
+          name: 'Знакомство',
+          durationMinutes: 30,
+        },
+      ],
+      status: 200,
+      headers: new Headers(),
+    })
+    listBookings.mockResolvedValue({
+      data: [
+        {
+          id: '850e8400-e29b-41d4-a716-446655440000',
+          meetingTypeId: '550e8400-e29b-41d4-a716-446655440000',
+          meetingTypeName: 'Консультация',
+          durationMinutes: 45,
+          startsAt: '2026-12-11T12:00:00+03:00',
+          endsAt: '2026-12-11T12:45:00+03:00',
+          guestName: 'Анна',
+          guestEmail: 'anna@example.com',
+        },
+        {
+          id: '850e8400-e29b-41d4-a716-446655440002',
+          meetingTypeId: '550e8400-e29b-41d4-a716-446655440000',
+          meetingTypeName: 'Консультация',
+          durationMinutes: 45,
+          startsAt: '2026-12-13T15:00:00+03:00',
+          endsAt: '2026-12-13T15:45:00+03:00',
+          guestName: 'Вера',
+          guestEmail: 'vera@example.com',
+        },
+      ],
+      status: 200,
+      headers: new Headers(),
+    })
+
+    renderOwnerPage()
+
+    const filter = await screen.findByRole('combobox', { name: 'Тип встречи' })
+    await screen.findByText('Анна, anna@example.com')
+    fireEvent.change(filter, { target: { value: '650e8400-e29b-41d4-a716-446655440001' } })
+
+    expect(
+      await screen.findByText('Предстоящих записей выбранного типа встречи пока нет.'),
+    ).toBeTruthy()
+    expect(screen.queryByText('Анна, anna@example.com')).toBeNull()
+    expect(screen.queryByText('Вера, vera@example.com')).toBeNull()
+    expect(screen.queryByText('Предстоящих записей пока нет.')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Показать все записи' }))
+
+    expect(filter).toHaveProperty('value', 'all')
+    expect(screen.queryByText('Предстоящих записей выбранного типа встречи пока нет.')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Показать все записи' })).toBeNull()
+    const anna = screen.getByText('Анна, anna@example.com')
+    const vera = screen.getByText('Вера, vera@example.com')
+    expect(anna.compareDocumentPosition(vera) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('distinguishes an empty booking list from a load error and retries', async () => {
     listBookings.mockResolvedValueOnce({
       data: [],
