@@ -80,8 +80,6 @@ docker run --rm -p 8080:8080 -e PORT=8080 ai-calendar
 
 События, примеры команд, модель, права, фильтры, тайм-ауты, результаты и диагностика описаны в [руководстве по OpenCode](docs/agents/opencode-operations.md). Перед запуском владелец сверяет [список настроек](docs/agents/opencode-operations.md#действия-владельца). Правила согласования и публикации находятся в [документации GitHub Issues](docs/agents/issue-lifecycle.md), порядок учёта запросов — в [описании бюджета](docs/agents/opencode-budget.md).
 
-Проверки требований курса и места для будущих доказательств собраны в [чек-листе проекта 2](docs/agents/hexlet-checklist.md) для [#30](https://github.com/ilanders/ai-for-developers-project-387/issues/30).
-
 ## Установка
 
 ```bash
