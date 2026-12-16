@@ -80,6 +80,30 @@ docker run --rm -p 8080:8080 -e PORT=8080 ai-calendar
 
 События, примеры команд, модель, права, фильтры, тайм-ауты, результаты и диагностика описаны в [руководстве по OpenCode](docs/agents/opencode-operations.md). Перед запуском владелец сверяет [список настроек](docs/agents/opencode-operations.md#действия-владельца). Правила согласования и публикации находятся в [документации GitHub Issues](docs/agents/issue-lifecycle.md), порядок учёта запросов — в [описании бюджета](docs/agents/opencode-budget.md).
 
+### Результаты работы с OpenCode
+
+В [задаче #30](https://github.com/ilanders/ai-for-developers-project-387/issues/30) собраны результаты проверки автоматизации. Для демонстрации использованы два обращения. На отмене Записи проверили автотриаж и подготовку спецификации. Для реализации взяли уже согласованные задачи по фильтру Записей.
+
+#### От обращения до спецификации
+
+1. Владелец открыл [обращение об отмене Записи](https://github.com/ilanders/ai-for-developers-project-387/issues/39) без команды `/oc`. [Автотриаж](https://github.com/ilanders/ai-for-developers-project-387/actions/runs/49763664110) запустился при создании обращения. Бот [предложил категорию и статус, задал семь вопросов](https://github.com/ilanders/ai-for-developers-project-387/issues/39#issuecomment-7765651038).
+2. В [ответе с командой `/oc to-spec`](https://github.com/ilanders/ai-for-developers-project-387/issues/39#issuecomment-7765669977) владелец уточнил, какие Записи можно отменять, когда освобождается время и как обрабатывать ошибки. [OpenCode](https://github.com/ilanders/ai-for-developers-project-387/actions/runs/49763894574) создал [дочернюю спецификацию #40](https://github.com/ilanders/ai-for-developers-project-387/issues/40). На этом проверка завершилась. Отмена Записей пока не реализована.
+
+#### От согласования до ревью
+
+1. Для [фильтра предстоящих Записей](https://github.com/ilanders/ai-for-developers-project-387/issues/18) уже существовали [спецификация #19](https://github.com/ilanders/ai-for-developers-project-387/issues/19) и два зависимых тикета — [выбор Типа встречи](https://github.com/ilanders/ai-for-developers-project-387/issues/20) и [пустой результат с возвратом ко всем Записям](https://github.com/ilanders/ai-for-developers-project-387/issues/21).
+2. Владелец [подтвердил спецификацию и оба тикета в исходном обращении](https://github.com/ilanders/ai-for-developers-project-387/issues/18#issuecomment-7767104172). По команде `/oc implement-spec` [агент](https://github.com/ilanders/ai-for-developers-project-387/actions/runs/49773208925) выполнил задачи по порядку и открыл [PR #41](https://github.com/ilanders/ai-for-developers-project-387/pull/41). На 16 декабря 2026 года PR открыт. Фильтр ещё не вошёл в `main`.
+3. Для коммита `b2896f4` прошли [CI](https://github.com/ilanders/ai-for-developers-project-387/actions/runs/49774478440) и [проверка Хекслета](https://github.com/ilanders/ai-for-developers-project-387/actions/runs/49774478464). [Тесты страницы Владельца](https://github.com/ilanders/ai-for-developers-project-387/blob/b2896f4a0b65624fec410f06526b8b684289bf82/apps/web/test/OwnerPage.test.tsx) проверяют фильтрацию и возврат ко всем Записям. [Браузерный прогон Playwright](https://github.com/ilanders/ai-for-developers-project-387/actions/runs/49774508439) проверяет бронирование и конфликт времени. [Независимое ревью OpenCode](https://github.com/ilanders/ai-for-developers-project-387/pull/41#issuecomment-7769219940) не выявило дефектов.
+
+#### Что пришлось уточнить
+
+- **Состояние задач.** В [ответе на `/oc explain this issue`](https://github.com/ilanders/ai-for-developers-project-387/issues/18#issuecomment-7765667919) агент предложил создать уже существующие тикеты. Проверка дочерних задач через `gh issue view 19 --json subIssues` показала оба тикета. В команду реализации включили их номера и порядок выполнения, чтобы избежать дублей.
+- **Права на публикацию.** Персональный токен был создан в профиле GitHub. Чтобы workflow мог опубликовать ветку и PR, его значение отдельно добавили в секреты Actions репозитория под именем `AGENT_GITHUB_TOKEN`. Поэтому автором PR указан владелец. Для комментариев и задач workflow использует встроенный `GITHUB_TOKEN`, и их публикует `github-actions[bot]`.
+
+#### Аудит зависимостей
+
+[Аудит production-зависимостей](https://github.com/ilanders/ai-for-developers-project-387/actions/workflows/opencode-audit.yml) настроен на понедельник, 09:17 UTC. На 16 декабря 2026 года запусков ещё нет. После запуска исходный JSON-отчёт будет доступен в артефактах GitHub Actions в течение 14 дней, а вывод агента — в GitHub Issues.
+
 ## Установка
 
 ```bash
