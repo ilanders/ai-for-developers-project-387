@@ -21,6 +21,7 @@ import {
 import { formatMoscowDateTime } from '../lib/moscow-time'
 
 const durationOptions = Array.from({ length: 12 }, (_, index) => String((index + 1) * 15))
+const allMeetingTypesValue = 'all'
 
 function OwnerPage() {
   const [name, setName] = useState('')
@@ -37,6 +38,7 @@ function OwnerPage() {
   const [bookings, setBookings] = useState<Booking[]>([])
   const [bookingsState, setBookingsState] = useState<'loading' | 'loaded' | 'error'>('loading')
   const [bookingsRequestNumber, setBookingsRequestNumber] = useState(0)
+  const [selectedMeetingTypeId, setSelectedMeetingTypeId] = useState(allMeetingTypesValue)
 
   useEffect(() => {
     let isCurrentRequest = true
@@ -198,6 +200,15 @@ function OwnerPage() {
     }
   }
 
+  const meetingTypeFilterOptions = [
+    { value: allMeetingTypesValue, label: 'Все типы' },
+    ...meetingTypes.map((meetingType) => ({ value: meetingType.id, label: meetingType.name })),
+  ]
+  const visibleBookings =
+    selectedMeetingTypeId === allMeetingTypesValue
+      ? bookings
+      : bookings.filter((booking) => booking.meetingTypeId === selectedMeetingTypeId)
+
   return (
     <Container size="sm" py="xl">
       <Paper withBorder p="xl" radius="lg">
@@ -280,6 +291,15 @@ function OwnerPage() {
           <Stack gap="sm">
             <Title order={2}>Предстоящие записи</Title>
 
+            {bookingsState === 'loaded' && (
+              <NativeSelect
+                label="Тип встречи"
+                data={meetingTypeFilterOptions}
+                value={selectedMeetingTypeId}
+                onChange={(event) => setSelectedMeetingTypeId(event.currentTarget.value)}
+              />
+            )}
+
             {bookingsState === 'loading' && <Text role="status">Загружаем записи…</Text>}
 
             {bookingsState === 'error' && (
@@ -295,8 +315,17 @@ function OwnerPage() {
               <Text role="status">Предстоящих записей пока нет.</Text>
             )}
 
+            {bookingsState === 'loaded' && bookings.length > 0 && visibleBookings.length === 0 && (
+              <Stack gap="sm" align="flex-start">
+                <Text role="status">Предстоящих записей выбранного типа встречи пока нет.</Text>
+                <Button onClick={() => setSelectedMeetingTypeId(allMeetingTypesValue)}>
+                  Показать все записи
+                </Button>
+              </Stack>
+            )}
+
             {bookingsState === 'loaded' &&
-              bookings.map((booking) => (
+              visibleBookings.map((booking) => (
                 <Paper key={booking.id} withBorder p="md" radius="md">
                   <Stack gap="xs">
                     <Text fw={600}>{booking.meetingTypeName}</Text>

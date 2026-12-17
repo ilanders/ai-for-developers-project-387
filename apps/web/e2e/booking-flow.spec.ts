@@ -13,7 +13,9 @@ test('Owner creates a meeting type, Guest books it, and Owner sees the booking',
   await page.getByRole('combobox', { name: 'Длительность, минут' }).selectOption('45')
   await page.getByRole('button', { name: 'Создать Тип встречи' }).click()
 
-  await expect(page.getByText(meetingTypeName)).toBeVisible()
+  await expect(
+    page.getByRole('list', { name: 'Типы встреч' }).getByText(meetingTypeName),
+  ).toBeVisible()
 
   await page.goto('/booking')
 
@@ -62,7 +64,9 @@ test('A stale selection cannot overlap a booking of another meeting type', async
     await page.getByRole('textbox', { name: 'Название' }).fill(name!)
     await page.getByRole('combobox', { name: 'Длительность, минут' }).selectOption(duration!)
     await page.getByRole('button', { name: 'Создать Тип встречи' }).click()
-    await expect(page.getByText(name!, { exact: true })).toBeVisible()
+    await expect(
+      page.getByRole('list', { name: 'Типы встреч' }).getByText(name!, { exact: true }),
+    ).toBeVisible()
   }
 
   const otherGuest = await context.newPage()
