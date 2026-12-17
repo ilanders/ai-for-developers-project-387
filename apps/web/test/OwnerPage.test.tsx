@@ -206,7 +206,8 @@ describe('Owner meeting type creation', () => {
     expect(
       await screen.findByRole('alert', { name: 'Не удалось загрузить Типы встреч' }),
     ).toBeTruthy()
-    expect(within(meetingTypesList).getByText('Консультация')).toBeTruthy()
+    const reloadedMeetingTypesList = screen.getByRole('list', { name: 'Типы встреч' })
+    expect(within(reloadedMeetingTypesList).getByText('Консультация')).toBeTruthy()
   })
 
   it('shows server validation next to the field and retains entered values', async () => {
