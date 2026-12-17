@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.2.0](https://github.com/ilanders/ai-for-developers-project-387/compare/v0.1.0...v0.2.0) (2026-12-17)
+
+
+### Features
+
+* **actions:** invoke skills without GitHub mentions ([#14](https://github.com/ilanders/ai-for-developers-project-387/issues/14)) ([864ae2b](https://github.com/ilanders/ai-for-developers-project-387/commit/864ae2b692ca7b56cc82f921cc16b750312b379e))
+* **ci:** add automated issue triage ([#3](https://github.com/ilanders/ai-for-developers-project-387/issues/3)) ([#11](https://github.com/ilanders/ai-for-developers-project-387/issues/11)) ([4aebdf8](https://github.com/ilanders/ai-for-developers-project-387/commit/4aebdf829d5d2a2b2c184caf0c0f52a90408f8c5))
+* **ci:** add OpenCode comment workflow ([#3](https://github.com/ilanders/ai-for-developers-project-387/issues/3)) ([1c3af0b](https://github.com/ilanders/ai-for-developers-project-387/commit/1c3af0bd915371c24afd1cc8efa441382a1947d0))
+* **ci:** run OpenCode skills from comments ([#3](https://github.com/ilanders/ai-for-developers-project-387/issues/3)) ([#8](https://github.com/ilanders/ai-for-developers-project-387/issues/8)) ([3ec3df6](https://github.com/ilanders/ai-for-developers-project-387/commit/3ec3df6d8662926a9c19f49e31a3f68d026423cc))
+* **opencode:** simplify issue workflow ([#26](https://github.com/ilanders/ai-for-developers-project-387/issues/26)) ([#29](https://github.com/ilanders/ai-for-developers-project-387/issues/29)) ([72034f0](https://github.com/ilanders/ai-for-developers-project-387/commit/72034f00098ded5117aca6e2c0f406fb11d7efe8))
+* **owner:** filter upcoming bookings by meeting type ([#41](https://github.com/ilanders/ai-for-developers-project-387/issues/41)) ([f56d3b3](https://github.com/ilanders/ai-for-developers-project-387/commit/f56d3b3fb4ca80f9cd2461d5f38b505a5a998d10))
+
+
+### Bug Fixes
+
+* **ci:** expose OpenCode failure status ([#3](https://github.com/ilanders/ai-for-developers-project-387/issues/3)) ([9ac918b](https://github.com/ilanders/ai-for-developers-project-387/commit/9ac918bbcb84ca1cd4ae0a4c5af5836b853cdc48))
+* **ci:** pipe paginated comments to jq ([#13](https://github.com/ilanders/ai-for-developers-project-387/issues/13)) ([#17](https://github.com/ilanders/ai-for-developers-project-387/issues/17)) ([19050e5](https://github.com/ilanders/ai-for-developers-project-387/commit/19050e575d3dc7752f292d04d403241ba571e871))
+* **ci:** use DeepSeek V4.1 Flash 1017 ([#3](https://github.com/ilanders/ai-for-developers-project-387/issues/3)) ([6e34f5f](https://github.com/ilanders/ai-for-developers-project-387/commit/6e34f5f8697063a425d0e1bbc35b5b6623e37f99))
+
 ## [0.1.0](https://github.com/ilanders/ai-for-developers-project-386/compare/v0.0.1...v0.1.0) (2026-12-08)
 
 
